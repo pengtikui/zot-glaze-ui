@@ -80,7 +80,14 @@ pnpm smoke --docker "zot-glaze-ui:v0.1.0-zot-v2.1.24-$(go env GOARCH)"
 4. 在两种架构上按[使用说明](../README.md)测试离线安装、登录、推送和拉取。删除测试只用临时仓库。
 5. 只上传本次 `SHA256SUMS` 列出的文件和清单本身。目录里可能留有旧包。重新运行 `pnpm archive` 会覆盖 `zui.tgz`，需要重新打包并校验。
 
-[GitHub Actions](../.github/workflows/build.yml) 在合并请求中检查 amd64。推送 `v*` 标签或手动运行会打包两种架构，启动测试只跑 amd64。文件保存在 Actions 中。维护者需另建 [GitHub Release](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) 并上传文件，镜像也需单独推送。
+[GitHub Actions](../.github/workflows/build.yml) 在合并请求中检查 amd64。推送 `v*` 标签或手动运行会打包两种架构，启动测试只跑 amd64。
+
+## 发布到 GitHub
+
+1. 推送版本标签，等 [Check and package](https://github.com/pengtikui/zot-glaze-ui/actions/workflows/build.yml) 通过。复制这次构建网址中 `/runs/` 后的数字。
+2. 用同一标签新建 [Release 草稿](https://github.com/pengtikui/zot-glaze-ui/releases/new)，写好说明并保存。
+3. 在 `main` 上手动运行 [Attach files to a release draft](https://github.com/pengtikui/zot-glaze-ui/actions/workflows/release.yml)，填入构建编号。它会校验文件并替换草稿中的同名附件。
+4. 确认草稿里有 5 个包和 `SHA256SUMS`，点「Publish release」公开发布。
 
 ## 发布 Docker 镜像（可选）
 

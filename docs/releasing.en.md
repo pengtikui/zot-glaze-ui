@@ -80,7 +80,14 @@ If `sha256sum` is unavailable, run `shasum -a 256 -c SHA256SUMS` in `out/release
 4. Follow the [user guide](../README.en.md) to test offline installation, sign-in, pushes and pulls on each architecture. Test deletion only in a temporary registry.
 5. Upload `SHA256SUMS` and only the files it lists. Old files may remain in the directory. Running `pnpm archive` again replaces `zui.tgz`, so repeat packaging and verification if you do.
 
-[GitHub Actions](../.github/workflows/build.yml) checks amd64 on pull requests. A `v*` tag or manual run builds both architectures and runs the startup tests on amd64. The files stay in Actions. Create a [GitHub Release](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) and attach the files separately. Publish container images separately if needed.
+[GitHub Actions](../.github/workflows/build.yml) checks amd64 on pull requests. A `v*` tag or manual run builds both architectures and runs the startup tests on amd64.
+
+## Publish on GitHub
+
+1. Push a version tag and wait for [Check and package](https://github.com/pengtikui/zot-glaze-ui/actions/workflows/build.yml) to pass. Copy the number after `/runs/` in the run URL.
+2. Create a [release draft](https://github.com/pengtikui/zot-glaze-ui/releases/new) for the same tag, add notes and save the draft.
+3. Run [Attach files to a release draft](https://github.com/pengtikui/zot-glaze-ui/actions/workflows/release.yml) on `main` with that run ID. It checks the files and replaces draft assets with matching names.
+4. Check that the draft has five archives and `SHA256SUMS`, then click **Publish release**.
 
 ## Publish one Docker tag for both architectures
 
