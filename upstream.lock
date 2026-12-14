@@ -1,0 +1,4 @@
+# version  upstream Git commit  SHA-256 of https://codeload.github.com/project-zot/zot/tar.gz/refs/tags/<version>
+# The first entry is the default for new builds.
+v2.1.24 03c9d02098a5a632d6a022bc4efb631bdf271bd4 053154a0d82bfd9eae0648f397144e32892255f25cec8a4a6cd30db3371c9627
+v2.1.23 d7915e82e6693255338ef7fa9bb15300c82db020 f1a5b9f45459e398330da6bc0a161d18e8c11c6b767932a3ac96622cfe6a5e20

@@ -1,0 +1,10 @@
+Zot Glaze UI is an independent frontend for the zot OCI registry.
+The binary distribution embeds this UI in Zot. For Zot v2.1.23 and v2.1.24,
+we update golang.org/x/net and its dependencies during the build.
+It is not an official release by the zot project.
+
+Upstream zot source: https://github.com/project-zot/zot
+See ZOT-LICENSE, ZOT-NOTICE and ZOT-THIRD-PARTY.md for the upstream notices.
+GO-LICENSES.txt lists Go modules and their notices for the packaged binary.
+Glaze UI components and theme: https://github.com/pengtikui/glaze-ui
+See THIRD-PARTY.md in each build for additional frontend notices.

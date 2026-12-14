@@ -1,0 +1,7 @@
+{
+  "distSpecVersion": "1.1.1",
+  "storage": { "rootDirectory": "./data" },
+  "http": { "address": "127.0.0.1", "port": "5000", "compat": ["docker2s2"] },
+  "log": { "level": "info" },
+  "extensions": { "search": { "enable": true }, "ui": { "enable": true } }
+}

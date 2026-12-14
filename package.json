@@ -1,0 +1,44 @@
+{
+  "name": "zot-glaze-ui",
+  "version": "0.1.0",
+  "license": "MIT",
+  "repository": "github:pengtikui/zot-glaze-ui",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/notices.mjs",
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test test/*.test.mjs",
+    "embed": "pnpm build && bash scripts/embedded.sh",
+    "archive": "pnpm build && mkdir -p out/release && COPYFILE_DISABLE=1 tar -czf out/release/zui.tgz build",
+    "release": "bash scripts/release.sh",
+    "smoke": "node --experimental-strip-types scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@phosphor-icons/react": "^2.1.10",
+    "cn": "^0.5.2",
+    "motion": "^14.14.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
+    "react-router": "^7.13.0",
+    "@tanstack/react-query": "^5.90.0",
+    "@fontsource-variable/inter": "^5.2.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  },
+  "description": "Compact, bilingual web interface embedded in the zot OCI registry",
+  "packageManager": "pnpm@12.21.0"
+}
