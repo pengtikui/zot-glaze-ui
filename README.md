@@ -35,7 +35,7 @@ docker push 127.0.0.1:5000/demo/zot:local
 
 ## 使用离线包
 
-从 [v0.1.0 下载页](https://github.com/pengtikui/zot-glaze-ui/releases/tag/v0.1.0) 选择 Docker 镜像或 Linux 程序，另下载 `SHA256SUMS`。示例适用于 x86-64，64 位 ARM 设备请将文件名和镜像标签中的 `amd64` 换成 `arm64`。
+从 [v0.2.0 下载页](https://github.com/pengtikui/zot-glaze-ui/releases/tag/v0.2.0) 选择 Docker 镜像或 Linux 程序，另下载 `SHA256SUMS`。示例适用于 x86-64，64 位 ARM 设备请将文件名和镜像标签中的 `amd64` 换成 `arm64`。
 
 安装前用 `sha256sum 文件名` 或 `shasum -a 256 文件名` 核对同一版本的 `SHA256SUMS`。
 
@@ -44,10 +44,10 @@ docker push 127.0.0.1:5000/demo/zot:local
 ### Docker 镜像
 
 ```sh
-docker load -i zot-glaze-ui-v0.1.0-zot-v2.1.24-docker-amd64.tar.gz
+docker load -i zot-glaze-ui-v0.2.0-zot-v2.1.24-docker-amd64.tar.gz
 docker run -d --pull=never --name zot-glaze-ui -p 127.0.0.1:5000:5000 \
   -v zot-glaze-ui-data:/var/lib/registry \
-  zot-glaze-ui:v0.1.0-zot-v2.1.24-amd64
+  zot-glaze-ui:v0.2.0-zot-v2.1.24-amd64
 ```
 
 数据保存在 `zot-glaze-ui-data` 卷中。用 `docker stop zot-glaze-ui` 停止，`docker start zot-glaze-ui` 重新启动。
@@ -58,7 +58,7 @@ docker run -d --pull=never --name zot-glaze-ui -p 127.0.0.1:5000:5000 \
 
 ```sh
 mkdir zot-glaze-ui-run &&
-  tar -xzf zot-glaze-ui-v0.1.0-zot-v2.1.24-linux-amd64.tar.gz -C zot-glaze-ui-run &&
+  tar -xzf zot-glaze-ui-v0.2.0-zot-v2.1.24-linux-amd64.tar.gz -C zot-glaze-ui-run &&
   cd zot-glaze-ui-run &&
   ./zot serve config.json
 ```

@@ -67,7 +67,7 @@ pnpm smoke "$bin" --demo
 ```sh
 pnpm release --images
 (cd out/release && sha256sum -c SHA256SUMS)
-pnpm smoke --docker "zot-glaze-ui:v0.1.0-zot-v2.1.24-$(go env GOARCH)"
+pnpm smoke --docker "zot-glaze-ui:v0.2.0-zot-v2.1.24-$(go env GOARCH)"
 ```
 
 没有 `sha256sum` 时，在 `out/release/` 下运行 `shasum -a 256 -c SHA256SUMS`。最后一条命令只测试本机架构的镜像。
@@ -75,7 +75,7 @@ pnpm smoke --docker "zot-glaze-ui:v0.1.0-zot-v2.1.24-$(go env GOARCH)"
 ## 发布前检查
 
 1. 核对 [LICENSE](../LICENSE)、[NOTICE](../NOTICE) 和发布包中的 `THIRD-PARTY.md`、`ZOT-*`、`GO-LICENSES.txt`。移除私有地址、口令和真实数据。
-2. 更新 [package.json](../package.json) 和中英文示例中的版本。Git 标签要和版本对应，例如 `0.1.0` 对应 `v0.1.0`。
+2. 更新 [package.json](../package.json) 和中英文示例中的版本。Git 标签要和版本对应，例如 `0.2.0` 对应 `v0.2.0`。
 3. 从本次提交的源码重新打包。用 `pnpm audit` 检查前端依赖，用 [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) 检查两个 Linux 程序，例如 `govulncheck -mode binary out/linux-arm64/zot`。
 4. 在两种架构上按[使用说明](../README.md)测试离线安装、登录、推送和拉取。删除测试只用临时仓库。
 5. 只上传本次 `SHA256SUMS` 列出的文件和清单本身。目录里可能留有旧包。重新运行 `pnpm archive` 会覆盖 `zui.tgz`，需要重新打包并校验。
@@ -97,7 +97,7 @@ pnpm smoke --docker "zot-glaze-ui:v0.1.0-zot-v2.1.24-$(go env GOARCH)"
 (
   set -eu
   repo=ghcr.io/example-owner/zot-glaze-ui
-  version=v0.1.0-zot-v2.1.24
+  version=v0.2.0-zot-v2.1.24
   for arch in amd64 arm64
   do
     docker tag "zot-glaze-ui:$version-$arch" "$repo:$version-$arch"
@@ -122,7 +122,7 @@ make binary ZUI_BUILD_PATH="/absolute/path/to/zot-glaze-ui/build"
 也可以让 Zot 从本项目的 GitHub Release 下载 `zui.tgz`。解压后应有 `build/index.html`。
 
 ```sh
-make binary ZUI_REPO_OWNER=pengtikui ZUI_REPO_NAME=zot-glaze-ui ZUI_VERSION=v0.1.0
+make binary ZUI_REPO_OWNER=pengtikui ZUI_REPO_NAME=zot-glaze-ui ZUI_VERSION=v0.2.0
 ```
 
 [Zot 的构建脚本](https://github.com/project-zot/zot/blob/v2.1.24/Makefile#L741-L780)不会核对这个附件的 SHA-256。需要验证时，先下载、核对并解压，再用 `ZUI_BUILD_PATH` 编译。

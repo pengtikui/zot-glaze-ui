@@ -35,17 +35,17 @@ Refresh the page, search for `demo/zot` and select `local` to see the details. P
 
 ## Install from an archive
 
-Download a Docker image or Linux executable and `SHA256SUMS` from [v0.1.0](https://github.com/pengtikui/zot-glaze-ui/releases/tag/v0.1.0). The examples use `amd64` for x86-64. For 64-bit ARM, use `arm64` in both the filename and the image tag. Run `sha256sum FILENAME` or `shasum -a 256 FILENAME` and compare the result with the matching entry in `SHA256SUMS`.
+Download a Docker image or Linux executable and `SHA256SUMS` from [v0.2.0](https://github.com/pengtikui/zot-glaze-ui/releases/tag/v0.2.0). The examples use `amd64` for x86-64. For 64-bit ARM, use `arm64` in both the filename and the image tag. Run `sha256sum FILENAME` or `shasum -a 256 FILENAME` and compare the result with the matching entry in `SHA256SUMS`.
 
 Both examples serve [http://127.0.0.1:5000](http://127.0.0.1:5000) and allow anonymous reads and writes.
 
 ### Docker image
 
 ```sh
-docker load -i zot-glaze-ui-v0.1.0-zot-v2.1.24-docker-amd64.tar.gz
+docker load -i zot-glaze-ui-v0.2.0-zot-v2.1.24-docker-amd64.tar.gz
 docker run -d --pull=never --name zot-glaze-ui -p 127.0.0.1:5000:5000 \
   -v zot-glaze-ui-data:/var/lib/registry \
-  zot-glaze-ui:v0.1.0-zot-v2.1.24-amd64
+  zot-glaze-ui:v0.2.0-zot-v2.1.24-amd64
 ```
 
 Data lives in the `zot-glaze-ui-data` volume. Stop with `docker stop zot-glaze-ui` and restart with `docker start zot-glaze-ui`.
@@ -56,7 +56,7 @@ Extract into a new directory to protect any existing configuration.
 
 ```sh
 mkdir zot-glaze-ui-run &&
-  tar -xzf zot-glaze-ui-v0.1.0-zot-v2.1.24-linux-amd64.tar.gz -C zot-glaze-ui-run &&
+  tar -xzf zot-glaze-ui-v0.2.0-zot-v2.1.24-linux-amd64.tar.gz -C zot-glaze-ui-run &&
   cd zot-glaze-ui-run &&
   ./zot serve config.json
 ```

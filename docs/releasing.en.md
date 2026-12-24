@@ -67,7 +67,7 @@ Packaging images requires Docker and Buildx. Use `pnpm release --images arm64` f
 ```sh
 pnpm release --images
 (cd out/release && sha256sum -c SHA256SUMS)
-pnpm smoke --docker "zot-glaze-ui:v0.1.0-zot-v2.1.24-$(go env GOARCH)"
+pnpm smoke --docker "zot-glaze-ui:v0.2.0-zot-v2.1.24-$(go env GOARCH)"
 ```
 
 If `sha256sum` is unavailable, run `shasum -a 256 -c SHA256SUMS` in `out/release/`. The last command checks only the image for the host architecture.
@@ -75,7 +75,7 @@ If `sha256sum` is unavailable, run `shasum -a 256 -c SHA256SUMS` in `out/release
 ## Before publishing
 
 1. Review [LICENSE](../LICENSE), [NOTICE](../NOTICE) and the packaged notices in `THIRD-PARTY.md`, `ZOT-*` and `GO-LICENSES.txt`. Remove private addresses, credentials and user data.
-2. Update the version in [package.json](../package.json) and both user guides. Match the Git tag to the version, for example `v0.1.0` for `0.1.0`.
+2. Update the version in [package.json](../package.json) and both user guides. Match the Git tag to the version, for example `v0.2.0` for `0.2.0`.
 3. Build from a clean checkout. Check frontend dependencies with `pnpm audit` and both Linux executables with [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck), for example `govulncheck -mode binary out/linux-arm64/zot`.
 4. Follow the [user guide](../README.en.md) to test offline installation, sign-in, pushes and pulls on each architecture. Test deletion only in a temporary registry.
 5. Upload `SHA256SUMS` and only the files it lists. Old files may remain in the directory. Running `pnpm archive` again replaces `zui.tgz`, so repeat packaging and verification if you do.
@@ -97,7 +97,7 @@ Log in to the destination registry on the machine where you ran `pnpm release --
 (
   set -eu
   repo=ghcr.io/example-owner/zot-glaze-ui
-  version=v0.1.0-zot-v2.1.24
+  version=v0.2.0-zot-v2.1.24
   for arch in amd64 arm64
   do
     docker tag "zot-glaze-ui:$version-$arch" "$repo:$version-$arch"
@@ -122,7 +122,7 @@ make binary ZUI_BUILD_PATH="/absolute/path/to/zot-glaze-ui/build"
 Zot can also download `zui.tgz` from this project's GitHub Release. The archive contains `build/index.html`.
 
 ```sh
-make binary ZUI_REPO_OWNER=pengtikui ZUI_REPO_NAME=zot-glaze-ui ZUI_VERSION=v0.1.0
+make binary ZUI_REPO_OWNER=pengtikui ZUI_REPO_NAME=zot-glaze-ui ZUI_VERSION=v0.2.0
 ```
 
 [Zot’s Makefile](https://github.com/project-zot/zot/blob/v2.1.24/Makefile#L741-L780) skips the checksum check for this attachment. To verify it, download the file, check the SHA-256, extract it and use `ZUI_BUILD_PATH`.
