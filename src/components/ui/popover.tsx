@@ -36,7 +36,7 @@ export function PopoverClose(props: React.ComponentProps<typeof BasePopover.Clos
   return <BasePopover.Close data-slot="popover-close" {...props} />
 }
 
-/** 弹出面板，定位参数（`side`、`align`、`sideOffset`……）直接写在这里。 */
+/** Popup panel; positioning props (`side`, `align`, `sideOffset`, ...) go here directly. */
 export function PopoverContent({
   className,
   side = 'bottom',
@@ -91,7 +91,7 @@ export function PopoverTitle({
   return (
     <BasePopover.Title
       data-slot="popover-title"
-      className={cn('font-glaze-display text-[15px] font-bold text-glaze-n900', className)}
+      className={cn('font-glaze-display text-base font-semibold text-glaze-n900', className)}
       {...props}
     />
   )
@@ -104,7 +104,7 @@ export function PopoverDescription({
   return (
     <BasePopover.Description
       data-slot="popover-description"
-      className={cn('text-[13px] leading-relaxed text-glaze-n600', className)}
+      className={cn('text-sm leading-relaxed text-glaze-n600', className)}
       {...props}
     />
   )

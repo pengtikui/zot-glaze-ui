@@ -12,7 +12,7 @@ export interface TooltipContentProps
       'side' | 'sideOffset' | 'align' | 'alignOffset' | 'anchor' | 'collisionPadding' | 'sticky'
     > {}
 
-/** 放在应用根部，统一悬停延迟（默认 180ms）。 */
+/** Place at the app root to share a hover delay (180ms by default). */
 export function TooltipProvider({
   delay = 180,
   ...props
@@ -32,7 +32,7 @@ export function TooltipTrigger(props: React.ComponentProps<typeof BaseTooltip.Tr
   )
 }
 
-/** 提示气泡，定位参数（`side`、`align`、`sideOffset`……）直接写在这里。 */
+/** Tooltip popup; positioning props (`side`, `align`, `sideOffset`, ...) go here directly. */
 export function TooltipContent({
   className,
   side = 'top',
@@ -60,7 +60,7 @@ export function TooltipContent({
           data-slot="tooltip-content"
           className={cn(
             POPUP_TRANSITION_CLASS,
-            'rounded-item bg-glaze-inverse px-3 py-1.5 text-[12px] font-medium text-glaze-on-inverse shadow-glaze-overlay',
+            'rounded-item bg-glaze-inverse px-3 py-1.5 text-xs font-medium text-glaze-on-inverse shadow-glaze-overlay',
             className,
           )}
           {...props}

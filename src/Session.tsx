@@ -1,17 +1,20 @@
-import { useContext, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { SignIn, SignOut } from '@phosphor-icons/react'
+import { SignInIcon, SignOutIcon } from '@phosphor-icons/react'
+import { Alert, AlertContent, AlertDescription, AlertIcon } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Field, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { PasswordField, PasswordFieldGroup, PasswordFieldInput, PasswordFieldToggle } from '@/components/ui/password-field'
 import { Tile } from '@/components/ui/tile'
 import { allowsPassword, signIn, signOut, type RegistryAuth } from './api'
-import { RegistryError, errorText } from './errors'
+import { RegistryError } from './errors'
 import { useLanguage } from './i18n/Language'
-import { Notify } from './shared'
+import { ErrorAlert, useNotify } from './shared'
 
 export function SessionButton({ user }: { user: string }) {
   const { t } = useLanguage()
-  const notify = useContext(Notify)
+  const notify = useNotify()
   const [pending, setPending] = useState(false)
   async function logout() {
     setPending(true)
@@ -23,11 +26,12 @@ export function SessionButton({ user }: { user: string }) {
       setPending(false)
     }
   }
-  if (!user) return <Link to="/login" title={t.signIn} aria-label={t.signIn} className="session-link">
-    <SignIn size={19} />
-  </Link>
+  if (!user) return <Button nativeButton={false} render={<Link to="/login" />} variant="secondary" size="icon"
+    title={t.signIn} aria-label={t.signIn} className="session-link size-9 bg-glaze-n0">
+    <SignInIcon size={19} />
+  </Button>
   return <Button variant="secondary" size="icon" aria-label={t.signOut} title={user + ' · ' + t.signOut}
-    disabled={pending} className="size-9" onClick={logout}><SignOut size={19} /></Button>
+    loading={pending} className="size-9" onClick={logout}><SignOutIcon size={19} /></Button>
 }
 
 export function Login({ auth }: { auth: RegistryAuth }) {
@@ -56,11 +60,24 @@ export function Login({ auth }: { auth: RegistryAuth }) {
     <h1>{t.signIn}</h1>
     {(auth.htpasswd || auth.ldap) && (secure ?
       <form onSubmit={submit} method="post" className="grid gap-4">
-        <label>{t.account}<Input className="mt-1" name="username" autoComplete="username" required /></label>
-        <label>{t.password}<Input className="mt-1" name="password" type="password" autoComplete="current-password" required /></label>
-        {error && <p role="alert">{errorText(error, t)}</p>}
-        <Button type="submit" disabled={pending}>{t.signIn}</Button>
-      </form> : <p>{t.errors.secureLogin}</p>)}
+        <Field name="username">
+          <FieldLabel>{t.account}</FieldLabel>
+          <Input autoComplete="username" required />
+        </Field>
+        <Field name="password">
+          <FieldLabel>{t.password}</FieldLabel>
+          <PasswordField>
+            <PasswordFieldGroup>
+              <PasswordFieldInput autoComplete="current-password" required />
+              <PasswordFieldToggle aria-label={t.showPassword} />
+            </PasswordFieldGroup>
+          </PasswordField>
+        </Field>
+        {error && <ErrorAlert error={error} />}
+        <Button type="submit" loading={pending}>{t.signIn}</Button>
+      </form> : <Alert status="warning"><AlertIcon />
+        <AlertContent><AlertDescription>{t.errors.secureLogin}</AlertDescription></AlertContent>
+      </Alert>)}
     {Object.entries(auth.openid?.providers ?? {}).map(([id, provider]) =>
       <a key={id} className="link" href={'/zot/auth/login?' + new URLSearchParams({ provider: id, callback_ui: '/' })}>
         {t.signInVia(provider.name || id)}

@@ -4,9 +4,9 @@ import { cn } from 'cn'
 export type TableDensity = 'compact' | 'comfortable' | 'spacious'
 
 export interface TableProps extends React.ComponentProps<'table'> {
-  /** 行高 */
+  /** Row height */
   density?: TableDensity
-  /** 表头吸顶；外层滚动容器默认最高 540px，可用 `[&_[data-slot=table-container]]:max-h-80` 改 */
+  /** Sticky header; the outer scroll container is 540px max height by default, change it with `[&_[data-slot=table-container]]:max-h-80` */
   stickyHeader?: boolean
 }
 
@@ -27,7 +27,7 @@ const TableContext = React.createContext<{ density: TableDensity; stickyHeader: 
   stickyHeader: false,
 })
 
-/** 表格本体，外面包一层横向滚动容器（`data-slot="table-container"`）。 */
+/** The table itself, wrapped in a horizontal scroll container (`data-slot="table-container"`). */
 export function Table({
   density = 'comfortable',
   stickyHeader = false,
@@ -45,7 +45,7 @@ export function Table({
           data-slot="table"
           data-density={density}
           className={cn(
-            'w-full border-collapse text-left text-[13.5px] text-glaze-n900 tabular-nums',
+            'w-full border-collapse text-left text-sm text-glaze-n900 tabular-nums',
             className,
           )}
           {...props}
@@ -60,7 +60,7 @@ export function TableHeader({ className, ...props }: React.ComponentProps<'thead
     <thead
       data-slot="table-header"
       className={cn(
-        'text-[12px] font-semibold text-glaze-n600 [&_tr]:hover:bg-transparent',
+        'text-xs font-medium text-glaze-n600 [&_tr]:hover:bg-transparent',
         className,
       )}
       {...props}
@@ -91,14 +91,14 @@ export function TableFooter({ className, ...props }: React.ComponentProps<'tfoot
   )
 }
 
-/** 选中行传 `data-state="selected"`。 */
+/** Pass `data-state="selected"` for selected rows. */
 export function TableRow({ className, ...props }: React.ComponentProps<'tr'>) {
   return (
     <tr
       data-slot="table-row"
       className={cn(
         'transition-colors duration-150 ease-[cubic-bezier(0.2,0,0,1)] hover:bg-glaze-n25/85',
-        'data-[state=selected]:bg-glaze-periwinkle-50/85 data-[state=selected]:hover:bg-glaze-periwinkle-50',
+        'data-[state=selected]:bg-glaze-accent-50/85 data-[state=selected]:hover:bg-glaze-accent-50',
         className,
       )}
       {...props}
@@ -112,7 +112,7 @@ export function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
     <th
       data-slot="table-head"
       className={cn(
-        'border-b border-glaze-n150 text-left font-semibold whitespace-nowrap text-glaze-n600 select-none',
+        'border-b border-glaze-n150 text-left font-medium whitespace-nowrap text-glaze-n600 select-none',
         DENSITY_HEAD_PADDING[density],
         stickyHeader && 'sticky top-0 z-10 bg-glaze-n0',
         className,
@@ -137,7 +137,7 @@ export function TableCaption({ className, ...props }: React.ComponentProps<'capt
   return (
     <caption
       data-slot="table-caption"
-      className={cn('mt-3 text-[12px] text-glaze-n500', className)}
+      className={cn('mt-3 text-xs text-glaze-n600', className)}
       {...props}
     />
   )

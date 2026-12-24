@@ -1,7 +1,8 @@
 import * as React from 'react'
 import { Select as BaseSelect } from '@base-ui/react/select'
-import { CaretUpDown, Check } from '@phosphor-icons/react'
+import { CaretUpDownIcon, CheckIcon, MagnifyingGlassIcon, XIcon } from '@phosphor-icons/react'
 import { cn } from 'cn'
+import { InputGroup, InputGroupAddon } from '@/components/ui/input'
 import {
   CONTROL_SOFT,
   CONTROL_WHITE,
@@ -11,14 +12,33 @@ import {
 } from '@/lib/motion'
 
 export interface SelectTriggerProps extends React.ComponentProps<typeof BaseSelect.Trigger> {
-  /** 高度：sm 36px，md 44px */
+  /** Height: sm 32px, md 40px */
   size?: 'sm' | 'md'
-  /** 底色：soft 放在白卡上，white 放在页面背景上 */
+  /** Background: soft on white cards, white on the page background */
   surface?: 'soft' | 'white'
 }
 
-/** 下拉选择的根部件，不渲染 DOM。传 `items` 后 SelectValue 会自动显示选中项的文字。 */
+/** Select root; renders no DOM. When `items` is passed, SelectValue shows the selected item's label automatically. */
 export const Select = BaseSelect.Root
+
+const SelectFilterContext = React.createContext(false)
+
+/**
+ * Makes the wrapped Select searchable. Inside it, SelectContent holds a SelectInput, a SelectEmpty
+ * and a SelectList with the options. Base UI marks filtering as preview, so its API may still change.
+ */
+export function SelectFilterProvider(
+  props: React.ComponentProps<typeof BaseSelect.FilterProvider>,
+) {
+  return (
+    <SelectFilterContext.Provider value={true}>
+      <BaseSelect.FilterProvider {...props} />
+    </SelectFilterContext.Provider>
+  )
+}
+
+/** Locale-aware `contains`, `startsWith` and `endsWith` for SelectFilterProvider's `filter`. */
+export const useSelectFilter = BaseSelect.useFilter
 
 export function SelectTrigger({
   size = 'md',
@@ -35,7 +55,7 @@ export function SelectTrigger({
         'inline-flex w-full cursor-pointer items-center justify-between gap-2 px-4 text-glaze-n900',
         PILL_CONTROL,
         surface === 'white' ? CONTROL_WHITE : CONTROL_SOFT,
-        size === 'sm' ? 'h-9 text-[13px]' : 'h-11 text-[14px]',
+        size === 'sm' ? 'h-8 text-sm' : 'h-10 text-sm',
         'data-disabled:cursor-not-allowed data-disabled:opacity-45',
         'data-invalid:ring-2 data-invalid:ring-inset data-invalid:ring-glaze-coral-500',
         className,
@@ -44,7 +64,7 @@ export function SelectTrigger({
     >
       {children}
       <BaseSelect.Icon data-slot="select-icon" className="shrink-0 text-glaze-n500">
-        <CaretUpDown size={15} weight="bold" />
+        <CaretUpDownIcon size={15} weight="bold" />
       </BaseSelect.Icon>
     </BaseSelect.Trigger>
   )
@@ -70,7 +90,10 @@ export interface SelectContentProps
       'side' | 'sideOffset' | 'align' | 'alignOffset' | 'alignItemWithTrigger'
     > {}
 
-/** 下拉面板。`className` 落在面板上；列表高度用 `[&_[data-slot=select-list]]:max-h-96` 之类覆盖。 */
+/**
+ * Dropdown panel. `className` goes on the panel; override the list height with something like
+ * `[&_[data-slot=select-list]]:max-h-96`. Inside SelectFilterProvider, wrap the options in SelectList yourself.
+ */
 export function SelectContent({
   side,
   sideOffset = 8,
@@ -81,6 +104,7 @@ export function SelectContent({
   children,
   ...props
 }: SelectContentProps) {
+  const filterable = React.useContext(SelectFilterContext)
   return (
     <BaseSelect.Portal>
       <BaseSelect.Positioner
@@ -101,17 +125,90 @@ export function SelectContent({
           )}
           {...props}
         >
-          <BaseSelect.List data-slot="select-list" className="max-h-70 overflow-y-auto">
-            {children}
-          </BaseSelect.List>
+          {filterable ? children : <SelectList>{children}</SelectList>}
         </BaseSelect.Popup>
       </BaseSelect.Positioner>
     </BaseSelect.Portal>
   )
 }
 
+/** Scrollable options list. SelectContent adds it for you, except inside SelectFilterProvider. */
+export function SelectList({ className, ...props }: React.ComponentProps<typeof BaseSelect.List>) {
+  return (
+    <BaseSelect.List
+      data-slot="select-list"
+      className={cn(
+        'max-h-70 overflow-y-auto outline-none',
+        // Separators would dangle once a group has no matches
+        '[&:has(>[data-slot=select-group][hidden])>[data-slot=select-separator]]:hidden',
+        className,
+      )}
+      {...props}
+    />
+  )
+}
+
+export interface SelectInputProps
+  extends Omit<React.ComponentProps<typeof BaseSelect.Input>, 'className'> {
+  /** Goes on the input shell */
+  className?: string
+}
+
+/** Search box at the top of the panel, with a clear button. Give it an `aria-label`. */
+export function SelectInput({ className, ...props }: SelectInputProps) {
+  return (
+    <InputGroup data-slot="select-input" size="sm" className={cn('mb-1.5 px-3', className)}>
+      <InputGroupAddon>
+        <MagnifyingGlassIcon size={15} />
+      </InputGroupAddon>
+      <BaseSelect.Input
+        data-slot="select-input-control"
+        className="h-full w-0 flex-1 bg-transparent text-glaze-n900 outline-none placeholder:text-glaze-n500"
+        {...props}
+      />
+      <InputGroupAddon align="inline-end">
+        <SelectClear />
+      </InputGroupAddon>
+    </InputGroup>
+  )
+}
+
+/** Clears the search text, not the selected value; shown only while there is text. */
+export function SelectClear({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<typeof BaseSelect.Clear>) {
+  return (
+    <BaseSelect.Clear
+      data-slot="select-clear"
+      className={cn(
+        'glaze-hit-area inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-full text-glaze-n500 transition-colors duration-150 ease-[cubic-bezier(0.2,0,0,1)] hover:bg-glaze-n100 hover:text-glaze-n900',
+        className,
+      )}
+      {...props}
+    >
+      {children ?? <XIcon size={14} weight="bold" />}
+    </BaseSelect.Clear>
+  )
+}
+
+/** Message shown when no option matches the search text. */
+export function SelectEmpty({
+  className,
+  ...props
+}: React.ComponentProps<typeof BaseSelect.Empty>) {
+  return (
+    <BaseSelect.Empty
+      data-slot="select-empty"
+      className={cn('px-3 py-5 text-center text-sm text-glaze-n600', className)}
+      {...props}
+    />
+  )
+}
+
 export interface SelectItemProps extends React.ComponentProps<typeof BaseSelect.Item> {
-  /** 选项文字下方的一行补充信息 */
+  /** Extra line of info below the option label */
   description?: React.ReactNode
 }
 
@@ -120,10 +217,10 @@ export function SelectItem({ className, children, description, ...props }: Selec
     <BaseSelect.Item
       data-slot="select-item"
       className={cn(
-        'flex cursor-pointer items-center justify-between gap-3 rounded-item px-3 py-2 text-[14px] text-glaze-n900 select-none outline-none',
+        'flex cursor-pointer items-center justify-between gap-3 rounded-item px-3 py-2 text-sm text-glaze-n900 select-none outline-none',
         'transition-colors duration-150 ease-[cubic-bezier(0.2,0,0,1)]',
         'data-highlighted:bg-glaze-n50',
-        'data-selected:bg-glaze-periwinkle-100/70 data-selected:font-semibold data-selected:text-glaze-periwinkle-900',
+        'data-selected:bg-glaze-accent-100/70 data-selected:font-semibold data-selected:text-glaze-accent-900',
         'data-disabled:pointer-events-none data-disabled:opacity-40',
         className,
       )}
@@ -136,7 +233,7 @@ export function SelectItem({ className, children, description, ...props }: Selec
         {description != null && (
           <span
             data-slot="select-item-description"
-            className="truncate text-[12px] font-normal text-glaze-n600"
+            className="truncate text-xs font-normal text-glaze-n600"
           >
             {description}
           </span>
@@ -144,9 +241,9 @@ export function SelectItem({ className, children, description, ...props }: Selec
       </div>
       <BaseSelect.ItemIndicator
         data-slot="select-item-indicator"
-        className="shrink-0 text-glaze-periwinkle-700"
+        className="shrink-0 text-glaze-accent-700"
       >
-        <Check size={15} weight="bold" />
+        <CheckIcon size={15} weight="bold" />
       </BaseSelect.ItemIndicator>
     </BaseSelect.Item>
   )
@@ -164,7 +261,7 @@ export function SelectLabel({
     <BaseSelect.GroupLabel
       data-slot="select-label"
       className={cn(
-        'px-3 py-1.5 text-[11px] font-bold tracking-wide text-glaze-n500 uppercase',
+        'px-3 py-1.5 text-xs font-medium tracking-wide text-glaze-n600 uppercase',
         className,
       )}
       {...props}

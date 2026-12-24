@@ -5,7 +5,8 @@ await writeFile('build/ui-version.txt', version + '\n')
 // Vite collects JavaScript notices. Keep CSS, font and project notices with the UI.
 for (const [title, file] of [
   ['Tailwind CSS (MIT)', 'node_modules/tailwindcss/LICENSE'],
-  ['Inter (SIL Open Font License)', 'node_modules/@fontsource-variable/inter/LICENSE'],
+  ['IBM Plex Sans (SIL Open Font License)', 'node_modules/@fontsource-variable/ibm-plex-sans/LICENSE'],
+  ['IBM Plex Mono (SIL Open Font License)', 'node_modules/@fontsource/ibm-plex-mono/LICENSE'],
   ['Zot Glaze UI (MIT)', 'LICENSE'],
   ['Project credits', 'NOTICE'],
 ]) {

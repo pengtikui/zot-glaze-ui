@@ -1,28 +1,29 @@
-import { useContext, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
-import { ArrowSquareOut, CaretRight, MagnifyingGlass, Trash } from '@phosphor-icons/react'
+import { ArrowSquareOutIcon, CaretRightIcon, MagnifyingGlassIcon, TrashIcon } from '@phosphor-icons/react'
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogTitle, AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { CountBadge } from '@/components/ui/count-badge'
 import { Input, InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input'
+import { KeyValueList } from '@/components/ui/key-value-list'
 import { Tile } from '@/components/ui/tile'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { errorText } from './errors'
 import { useLanguage } from './i18n/Language'
 import { deleteTag, pageSize } from './api'
 import { pageTitle } from './brand'
 import { formatSize, matchingTags, platformName, tagPath, tagTime } from './model'
-import { Breadcrumbs, Choice, Digest, Empty, Notify, Pagination, Pending, Platforms,
-  Preferences, QuickPull, Refresh, RepoIcon, Signing, Source, Time } from './shared'
+import { Breadcrumbs, Choice, Digest, Empty, ErrorAlert, Pagination, Pending, Platforms,
+  Preferences, Property, QuickPull, Refresh, RepoIcon, Signing, Source, Time, useNotify } from './shared'
 import type { Metadata, Repository, Tag } from './types'
 
 export function ExternalLink({ url, label }: { url?: string; label: string }) {
   if (!url || !/^https?:\/\//i.test(url)) return null
   return <a className="link inline-flex items-center gap-1" href={url} title={url} target="_blank" rel="noreferrer">
-    {label}<ArrowSquareOut size={14} /></a>
+    {label}<ArrowSquareOutIcon size={14} /></a>
 }
 
 export function Description({ info }: { info?: (Metadata & { Vendor: string }) | null }) {
@@ -33,9 +34,11 @@ export function Description({ info }: { info?: (Metadata & { Vendor: string }) |
       {info.Title && <strong>{info.Title}</strong>} {info.Description !== info.Title && info.Description}
     </div>}
     <div className="metadata optional">
-      {info.Vendor && <span>{t.vendor} <b>{info.Vendor}</b></span>}
-      {info.Licenses && <span>{t.license} <b>{info.Licenses}</b></span>}
-      {info.Authors && <span>{t.authors} <b>{info.Authors}</b></span>}
+      {(info.Vendor || info.Licenses || info.Authors) && <KeyValueList layout="grid" className="properties">
+        {info.Vendor && <Property label={t.vendor}>{info.Vendor}</Property>}
+        {info.Licenses && <Property label={t.license}>{info.Licenses}</Property>}
+        {info.Authors && <Property label={t.authors}>{info.Authors}</Property>}
+      </KeyValueList>}
       <ExternalLink url={info.Source} label={t.sourceCode} />
       <ExternalLink url={info.Documentation} label={t.docs} />
     </div>
@@ -46,7 +49,7 @@ function DeleteTag({ name, tag }: { name: string; tag: Tag }) {
   const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const [confirmation, setConfirmation] = useState('')
-  const notify = useContext(Notify)
+  const notify = useNotify()
   const client = useQueryClient()
   const removal = useMutation({
     mutationFn: () => deleteTag(name, tag),
@@ -64,7 +67,7 @@ function DeleteTag({ name, tag }: { name: string; tag: Tag }) {
     removal.reset()
   }}>
     <AlertDialogTrigger render={<Button variant="ghost" size="icon" className="size-8 hover:text-glaze-coral-700" />}
-      aria-label={`${t.deleteTag} ${tag.Tag}`} title={t.deleteTag}><Trash size={16} /></AlertDialogTrigger>
+      aria-label={`${t.deleteTag} ${tag.Tag}`} title={t.deleteTag}><TrashIcon size={16} /></AlertDialogTrigger>
     <AlertDialogContent>
       <AlertDialogTitle>{t.deleteTag}</AlertDialogTitle>
       <AlertDialogDescription className="mt-2 [overflow-wrap:anywhere]">
@@ -74,10 +77,10 @@ function DeleteTag({ name, tag }: { name: string; tag: Tag }) {
       </AlertDialogDescription>
       <Input className="mt-4 font-mono" aria-label={t.confirmTag} autoComplete="off"
         value={confirmation} onChange={e => setConfirmation(e.target.value)} />
-      {removal.error && <p role="alert" className="mt-3 text-sm text-glaze-coral-700">{errorText(removal.error, t)}</p>}
+      {removal.error && <div className="mt-3"><ErrorAlert error={removal.error} /></div>}
       <AlertDialogFooter>
         <AlertDialogCancel disabled={removal.isPending}>{t.cancel}</AlertDialogCancel>
-        <Button disabled={confirmation !== tag.Tag || removal.isPending} variant="danger" onClick={() => removal.mutate()}>
+        <Button disabled={confirmation !== tag.Tag} loading={removal.isPending} variant="danger" onClick={() => removal.mutate()}>
           {removal.isPending ? t.deleting : t.confirmDelete}
         </Button>
       </AlertDialogFooter>
@@ -92,9 +95,9 @@ function TagRow({ name, tag, related }: { name: string; tag: Tag; related: boole
     <TableRow data-state={expanded ? 'selected' : undefined} className="tag-row">
       <TableCell className="tag-name">
         <div className="flex items-center gap-1">
-          <button className="expand" disabled={!tag.Manifests.length}
+          <Button variant="ghost" size="icon" className="expand" disabled={!tag.Manifests.length}
             aria-label={expanded ? t.hidePlatforms(tag.Tag) : t.showPlatforms(tag.Tag)} aria-expanded={expanded}
-            onClick={() => setExpanded(!expanded)}><CaretRight weight="bold" size={13} /></button>
+            onClick={() => setExpanded(!expanded)}><CaretRightIcon weight="bold" size={13} /></Button>
           <Link className="link break-all font-mono font-semibold" to={tagPath(name, tag.Tag)}>
             {related && name + ':'}{tag.Tag}</Link>
         </div>
@@ -104,7 +107,7 @@ function TagRow({ name, tag, related }: { name: string; tag: Tag; related: boole
       <TableCell className="size-cell">{formatSize(tag.Size)}</TableCell>
       <TableCell className="pull-cell">{tag.DownloadCount}</TableCell>
       <TableCell className="date-cell"><Time value={tagTime(tag)} /></TableCell>
-      <TableCell className="actions"><div className="flex justify-end">
+      <TableCell className="actions"><div className="flex justify-end gap-1">
         <QuickPull name={name} tag={tag} />{!related && <DeleteTag name={name} tag={tag} />}
       </div></TableCell>
     </TableRow>
@@ -149,10 +152,10 @@ function Tags({ repo }: { repo: Repository }) {
   const page = Math.max(0, Math.min(index, Math.ceil(results.length / pageSize) - 1))
   return <Tile size="f" className="panel">
     <div className="toolbar">
-      <h2>{t.tags} <span className="count">{results.length}</span></h2>
+      <h2>{t.tags} <CountBadge hue="accent" count={results.length} /></h2>
       <div className="controls">
         <InputGroup size="sm" className="max-w-72">
-          <InputGroupAddon><MagnifyingGlass size={16} /></InputGroupAddon>
+          <InputGroupAddon><MagnifyingGlassIcon size={16} /></InputGroupAddon>
           <InputGroupInput aria-label={t.searchTags} placeholder={t.searchTags} value={term}
             onChange={e => { setIndex(0); setTerm(e.target.value) }} />
         </InputGroup>
@@ -183,9 +186,12 @@ export function RepoPage({ repos, loading }: { repos: Repository[]; loading: boo
         <div className="ml-auto flex items-center gap-2"><Preferences summary={s} /><Refresh /></div>
       </div>
       <div className="metadata">
-        <span>{t.size} <b>{repo.Images.length ? formatSize(s.Size) : '—'}</b></span>
-        <span>{t.pulls} <b>{s.DownloadCount}</b></span><span>{t.stars} <b>{s.StarCount}</b></span>
-        <span>{t.updated} <b><Time value={s.LastUpdated} /></b></span>
+        <KeyValueList layout="grid" className="properties">
+          <Property label={t.size}>{repo.Images.length ? formatSize(s.Size) : '—'}</Property>
+          <Property label={t.pulls}>{s.DownloadCount}</Property>
+          <Property label={t.stars}>{s.StarCount}</Property>
+          <Property label={t.updated}><Time value={s.LastUpdated} /></Property>
+        </KeyValueList>
         {s.NewestImage && <Signing signed={s.NewestImage.IsSigned} signatures={s.NewestImage.SignatureInfo} />}
         {repo.Images.length > 0 && <Platforms manifests={repo.Images.flatMap(t => t.Manifests)} />}
       </div>

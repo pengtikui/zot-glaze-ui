@@ -8,7 +8,7 @@ export function Tabs({ className, ...props }: React.ComponentProps<typeof BaseTa
   )
 }
 
-/** 胶囊形标签栏，选中项下方的浮起底块随选中项滑动。 */
+/** Pill-shaped tab bar; a raised block under the selected tab slides with the selection. */
 export function TabsList({
   className,
   children,
@@ -53,10 +53,10 @@ export function TabsTrigger({ className, ...props }: React.ComponentProps<typeof
     <BaseTabs.Tab
       data-slot="tabs-trigger"
       className={cn(
-        'relative z-10 inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-semibold whitespace-nowrap select-none outline-none',
+        'glaze-hit-area relative z-10 inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-full px-4 text-sm font-medium whitespace-nowrap select-none outline-none',
         'transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]',
         'text-glaze-n700 hover:text-glaze-n900 data-active:text-glaze-n900',
-        'focus-visible:ring-2 focus-visible:ring-glaze-periwinkle-500',
+        'focus-visible:ring-2 focus-visible:ring-glaze-accent-500',
         className,
       )}
       {...props}

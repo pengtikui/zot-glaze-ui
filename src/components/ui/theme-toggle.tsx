@@ -1,25 +1,34 @@
 import * as React from 'react'
-import { Monitor, Moon, Sun } from '@phosphor-icons/react'
+import { mergeProps } from '@base-ui/react/merge-props'
+import { Radio as BaseRadio } from '@base-ui/react/radio'
+import { RadioGroup as BaseRadioGroup } from '@base-ui/react/radio-group'
+import { MonitorIcon, MoonIcon, SunIcon } from '@phosphor-icons/react'
 import { cn } from 'cn'
 import { useLanguage } from '@/i18n/Language'
+import { createChangeEventDetails, type ChangeEventDetails } from '@/lib/controllable'
 import { PRESS_CLASS } from '@/lib/motion'
 import { useTheme, type ThemePreference } from '@/lib/theme'
 
+export type ThemeToggleChangeEventDetails = ChangeEventDetails<'none' | 'trigger-press'>
+
 export interface ThemeToggleProps
-  extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange'> {
-  /** icon 单个按钮在浅色、深色间切换；segmented 浅色、深色、跟随系统三选一 */
+  extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange' | 'defaultValue'> {
+  /** icon is a single button switching between light and dark; segmented picks light, dark or system */
   variant?: 'icon' | 'segmented'
+  /** Height of the control */
   size?: 'sm' | 'md'
-  /** segmented 样式下在图标旁显示文字 */
+  /** Shows text next to the icons in the segmented style */
   showLabels?: boolean
-  /** 切换后的回调 */
-  onThemeChange?: (theme: ThemePreference) => void
+  /** Called on every switch; cancel it to keep the current theme */
+  onThemeChange?: (theme: ThemePreference, eventDetails: ThemeToggleChangeEventDetails) => void
+  /** Ref of the root: the button, or the radio group when segmented */
+  ref?: React.Ref<HTMLElement>
 }
 
 const OPTIONS = [
-  { value: 'light', Icon: Sun },
-  { value: 'dark', Icon: Moon },
-  { value: 'system', Icon: Monitor },
+  { value: 'light', Icon: SunIcon },
+  { value: 'dark', Icon: MoonIcon },
+  { value: 'system', Icon: MonitorIcon },
 ] as const
 
 /**
@@ -41,40 +50,42 @@ export function ThemeToggle({
   const [mounted, setMounted] = React.useState(false)
   React.useEffect(() => setMounted(true), [])
 
-  const change = (next: ThemePreference) => {
-    setTheme(next)
-    onThemeChange?.(next)
+  const change = (next: ThemePreference, eventDetails: ThemeToggleChangeEventDetails) => {
+    onThemeChange?.(next, eventDetails)
+    if (!eventDetails.isCanceled) setTheme(next)
   }
 
   if (variant === 'segmented') {
     return (
-      <div
+      <BaseRadioGroup
         data-slot="theme-toggle"
-        role="radiogroup"
         aria-label={t.theme}
+        value={mounted ? theme : null}
+        onValueChange={(next, eventDetails) => {
+          if (next) change(next as ThemePreference, eventDetails)
+        }}
         className={cn(
           'inline-flex shrink-0 items-center gap-0.5 rounded-full bg-glaze-n50 p-1',
           className,
         )}
-        {...props}
+        {...(props as React.ComponentProps<'div'>)}
       >
         {OPTIONS.map(({ value, Icon }) => {
           const label = t[value]
           const active = mounted && theme === value
           return (
-            <button
+            <BaseRadio.Root
               key={value}
-              type="button"
-              role="radio"
-              aria-checked={active}
+              value={value}
+              nativeButton
+              render={<button type="button" />}
               aria-label={label}
               title={label}
-              onClick={() => change(value)}
               className={cn(
-                'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full font-semibold whitespace-nowrap outline-none select-none',
+                'inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full font-medium whitespace-nowrap outline-none select-none',
                 'transition-[background-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]',
-                'focus-visible:ring-2 focus-visible:ring-glaze-periwinkle-500',
-                size === 'sm' ? 'h-7 text-[12px]' : 'h-9 text-[13px]',
+                'focus-visible:ring-2 focus-visible:ring-glaze-accent-500',
+                size === 'sm' ? 'h-7 text-xs' : 'h-9 text-sm',
                 showLabels
                   ? size === 'sm'
                     ? 'px-2.5'
@@ -89,10 +100,10 @@ export function ThemeToggle({
             >
               <Icon size={size === 'sm' ? 14 : 16} weight={active ? 'fill' : 'bold'} />
               {showLabels && <span>{label}</span>}
-            </button>
+            </BaseRadio.Root>
           )
         })}
-      </div>
+      </BaseRadioGroup>
     )
   }
 
@@ -109,22 +120,24 @@ export function ThemeToggle({
       type="button"
       aria-label={label}
       title={label}
-      onClick={() => change(nextTheme)}
       className={cn(
-        'relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full bg-glaze-n50 text-glaze-n900 outline-none select-none hover:bg-glaze-n100',
-        'focus-visible:ring-2 focus-visible:ring-glaze-periwinkle-500 focus-visible:ring-offset-2',
+        'glaze-hit-area relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full bg-glaze-n50 text-glaze-n900 outline-none select-none hover:bg-glaze-n100',
+        'focus-visible:ring-2 focus-visible:ring-glaze-accent-500 focus-visible:ring-offset-2',
         PRESS_CLASS,
         size === 'sm' ? 'h-8 w-8' : 'h-10 w-10',
         className,
       )}
-      {...props}
+      {...mergeProps<'button'>(
+        { onClick: (event) => change(nextTheme, createChangeEventDetails('trigger-press', event)) },
+        props as React.ComponentProps<'button'>,
+      )}
     >
-      <Sun
+      <SunIcon
         size={size === 'sm' ? 15 : 17}
         weight="bold"
         className="transition-[opacity,rotate,scale] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] dark:scale-50 dark:-rotate-90 dark:opacity-0"
       />
-      <Moon
+      <MoonIcon
         size={size === 'sm' ? 15 : 17}
         weight="bold"
         className="absolute scale-50 rotate-90 opacity-0 transition-[opacity,rotate,scale] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] dark:scale-100 dark:rotate-0 dark:opacity-100"

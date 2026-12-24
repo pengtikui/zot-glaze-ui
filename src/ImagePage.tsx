@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { CaretRight, TerminalWindow } from '@phosphor-icons/react'
+import { TerminalWindowIcon } from '@phosphor-icons/react'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
+import { Alert, AlertContent, AlertDescription, AlertIcon } from '@/components/ui/alert'
 import { Input } from '@/components/ui/input'
+import { KeyValueList } from '@/components/ui/key-value-list'
 import { Tile } from '@/components/ui/tile'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useLanguage } from './i18n/Language'
 import { imageDetail, relatedImages, vulnerabilities, type Relation } from './api'
 import { pageTitle } from './brand'
 import { artifact, digestPreview, formatSize, platformName, pullCommand, repoPath } from './model'
-import { Breadcrumbs, Choice, CopyButton, Digest, Empty, host, Pagination, Pending, Refresh,
+import { Breadcrumbs, Choice, CopyButton, Digest, Empty, ErrorAlert, host, Pagination, Pending, Property, Refresh,
   RepoIcon, Signing, Source, Time } from './shared'
 import { Description, ExternalLink, TagTable } from './RepoPage'
 import type { HistoryEntry, ImageDetail, ManifestDetail, Referrer } from './types'
@@ -24,7 +27,7 @@ function PullBar({ image, manifest, isArtifact }: { image: ImageDetail; manifest
   const suffix = ref === 'tag' ? ':' + image.Tag : '@' + (ref === 'manifest' && manifest ? manifest.Digest : image.Digest)
   const command = pullCommand(tool, `${host}/${image.RepoName}${suffix}`, isArtifact)
   return <div className="pull-bar">
-    <TerminalWindow size={20} className="text-glaze-n600" />
+    <TerminalWindowIcon size={20} className="text-glaze-n600" />
     <Choice label={t.pullTool} value={tool} onChange={setTool} options={tools.map(value => ({ value, label: value }))} />
     <Choice label={t.pullBy} value={ref} onChange={setRef} options={references} />
     <code>{command}</code>
@@ -39,18 +42,17 @@ function Layers({ manifest, isArtifact }: { manifest?: ManifestDetail; isArtifac
   const entries: HistoryEntry[] = !isArtifact && history.length ? history :
     layers.map(layer => ({ Layer: layer, HistoryDescription: null }))
   if (!entries.length) return <Empty>{t.noLayers}</Empty>
-  return <div className="layers">
+  return <Accordion multiple className="layers">
     {entries.map(({ Layer: layer, HistoryDescription: h }, index) => {
       const command = h?.CreatedBy || layer?.Digest || t.emptyLayer
-      return <details key={index}>
-        <summary>
-          <CaretRight size={12} weight="bold" />
+      return <AccordionItem key={index}>
+        <AccordionTrigger>
           <span className="muted">{String(index + 1).padStart(2, '0')}</span>
           <code className="truncate">{command}</code>
           <span className="layer-digest">{layer?.Digest && command !== layer.Digest ? digestPreview(layer.Digest) : ''}</span>
           <span className="text-right">{h?.EmptyLayer ? t.emptyLayer : formatSize(layer?.Size)}</span>
-        </summary>
-        <div className="layer-body">
+        </AccordionTrigger>
+        <AccordionContent className="layer-body">
           <pre>{command}</pre>
           <div className="metadata">
             {layer?.Digest && <span>{t.digest} <Digest value={layer.Digest} /></span>}
@@ -58,10 +60,10 @@ function Layers({ manifest, isArtifact }: { manifest?: ManifestDetail; isArtifac
             {h?.Author && <span>{h.Author}</span>}{h?.Comment && <span>{h.Comment}</span>}
             <CopyButton label={h?.CreatedBy ? t.copyBuild : t.copyDigest} value={command} />
           </div>
-        </div>
-      </details>
+        </AccordionContent>
+      </AccordionItem>
     })}
-  </div>
+  </Accordion>
 }
 
 function Related({ field, image, digest }: { field: Relation; image: string; digest: string }) {
@@ -71,7 +73,7 @@ function Related({ field, image, digest }: { field: Relation; image: string; dig
     queryKey: ['related', field, image, digest, page],
     queryFn: ctx => relatedImages(field, image, digest, page, ctx.signal),
   })
-  if (result.error) return <Empty error={result.error} retry={() => result.refetch()} />
+  if (result.error) return <ErrorAlert error={result.error} retry={() => result.refetch()} />
   if (!result.data) return <Pending />
   return result.data.Results.length ? <>
     <TagTable tags={result.data.Results} />
@@ -86,7 +88,9 @@ function References({ refs }: { refs: Referrer[] }) {
     <div className="metadata">
       <b>{r.ArtifactType || r.MediaType}</b><Digest value={r.Digest} />{formatSize(r.Size)}
     </div>
-    {r.Annotations?.map(a => <p key={a.Key}>{a.Key} · {a.Value}</p>)}
+    {!!r.Annotations?.length && <KeyValueList layout="grid" className="properties mt-2">
+      {r.Annotations.map(a => <Property key={a.Key} label={a.Key}>{a.Value}</Property>)}
+    </KeyValueList>}
   </div>)
 }
 
@@ -100,7 +104,7 @@ function Vulnerabilities({ image }: { image: string }) {
     queryKey: ['vulnerabilities', image, search, exclude, severity, page],
     queryFn: ctx => vulnerabilities(image, search, exclude, severity, page, ctx.signal),
   })
-  if (result.error) return <Empty error={result.error} retry={() => result.refetch()} />
+  if (result.error) return <ErrorAlert error={result.error} retry={() => result.refetch()} />
   if (result.data === null) return <Empty>{t.scanDisabled}</Empty>
   const data = result.data
   return <div className="p-4">
@@ -116,11 +120,17 @@ function Vulnerabilities({ image }: { image: string }) {
       <div className="metadata">{t.resultCount(data.Page.TotalCount)}
         {data.Summary && <span>{t.levels.CRITICAL} {data.Summary.CriticalCount} · {t.levels.HIGH} {data.Summary.HighCount} · {t.levels.MEDIUM} {data.Summary.MediumCount} · {t.levels.LOW} {data.Summary.LowCount}</span>}
       </div>
-      {data.CVEList?.map(cve => <details key={cve.Id} className="ref">
-        <summary>{t.levels[cve.Severity as keyof typeof t.levels] ?? cve.Severity} · {cve.Id} · {cve.Title}</summary>
-        <p>{cve.Description}</p><ExternalLink url={cve.Reference} label={t.reference} />
-        {cve.PackageList?.map((pkg, i) => <p key={i}>{pkg.Name} {pkg.InstalledVersion} {pkg.PackagePath} · {t.fixedVersion} {pkg.FixedVersion || '—'}</p>)}
-      </details>)}
+      <Accordion multiple className="mt-3 [overflow-wrap:anywhere]">
+        {data.CVEList?.map(cve => <AccordionItem key={cve.Id} value={cve.Id}>
+          <AccordionTrigger className="text-left">
+            {t.levels[cve.Severity as keyof typeof t.levels] ?? cve.Severity} · {cve.Id} · {cve.Title}
+          </AccordionTrigger>
+          <AccordionContent className="space-y-2">
+            <p>{cve.Description}</p><ExternalLink url={cve.Reference} label={t.reference} />
+            {cve.PackageList?.map((pkg, i) => <p key={i}>{pkg.Name} {pkg.InstalledVersion} {pkg.PackagePath} · {t.fixedVersion} {pkg.FixedVersion || '—'}</p>)}
+          </AccordionContent>
+        </AccordionItem>)}
+      </Accordion>
       <Pagination page={page} count={data.Page.TotalCount} setPage={setPage} />
     </>}
   </div>
@@ -165,20 +175,26 @@ function ImageView({ image }: { image: ImageDetail }) {
           <Refresh />
         </div>
       </div>
-      {requested && requested !== digest && <p role="alert">{t.missingPlatform(platformName(manifest?.Platform) || t.unknownPlatform)}</p>}
+      {requested && requested !== digest && <Alert status="warning" className="mt-3">
+        <AlertIcon /><AlertContent>
+          <AlertDescription>{t.missingPlatform(platformName(manifest?.Platform) || t.unknownPlatform)}</AlertDescription>
+        </AlertContent>
+      </Alert>}
       <div className="metadata">
-        <span>{t.size} <b>{formatSize(manifest?.Size || image.Size)}</b></span>
-        <span>{t.pulls} <b>{image.DownloadCount}</b></span>
-        <span>{t.built} <b><Time value={manifest?.LastUpdated || image.LastUpdated} /></b></span>
-        <span>{t.tagged} <b><Time value={image.TaggedTimestamp} /></b></span>
+        <KeyValueList layout="grid" className="properties">
+          <Property label={t.size}>{formatSize(manifest?.Size || image.Size)}</Property>
+          <Property label={t.pulls}>{image.DownloadCount}</Property>
+          <Property label={t.built}><Time value={manifest?.LastUpdated || image.LastUpdated} /></Property>
+          <Property label={t.tagged}><Time value={image.TaggedTimestamp} /></Property>
+        </KeyValueList>
         <Signing signed={manifest?.IsSigned || image.IsSigned} signatures={manifest?.IsSigned ? manifest.SignatureInfo : image.SignatureInfo} />
         {isArtifact && <b>{media}</b>}
       </div>
-      <div className="metadata digests">
-        <span>{t.platformDigest} <Digest value={digest} /></span>
-        {image.Digest !== digest && <span>{t.indexDigest} <Digest value={image.Digest} /></span>}
-        {manifest?.ConfigDigest && <span>{t.configDigest} <Digest value={manifest.ConfigDigest} /></span>}
-      </div>
+      <KeyValueList layout="grid" className="properties digests">
+        <Property label={t.platformDigest}><Digest value={digest} /></Property>
+        {image.Digest !== digest && <Property label={t.indexDigest}><Digest value={image.Digest} /></Property>}
+        {manifest?.ConfigDigest && <Property label={t.configDigest}><Digest value={manifest.ConfigDigest} /></Property>}
+      </KeyValueList>
       <Description info={image} />
       <PullBar key={digest} image={image} manifest={manifest} isArtifact={isArtifact} />
     </Tile>
@@ -206,7 +222,7 @@ export function ImagePage() {
   useEffect(() => { document.title = pageTitle(ref) }, [ref])
   return <>
     <Breadcrumbs repo={name} tag={tag} />
-    {data.error ? <Empty error={data.error} retry={() => data.refetch()} /> :
+    {data.error ? <ErrorAlert error={data.error} retry={() => data.refetch()} /> :
       data.data ? <ImageView key={ref} image={data.data} /> : <Pending />}
   </>
 }

@@ -55,13 +55,16 @@ export function pullCommand(tool: string, address: string, isArtifact = false) {
   }
 }
 
+function matchesDigest(name: string, digest: string, query: string) {
+  return digest.includes(query) || (query.includes('@') && (name + '@' + digest).includes(query))
+}
+
 export function matchingTags(repo: Repository, term: string) {
   const q = term.toLowerCase().trim()
   return repo.Images.filter(t => {
     const ref = repo.Summary.Name + ':' + t.Tag
     return !q || ref.toLowerCase().includes(q) ||
-      [t.Digest, ...t.Manifests.map(m => m.Digest)].some(d =>
-        d.includes(q) || (repo.Summary.Name + '@' + d).includes(q))
+      [t.Digest, ...t.Manifests.map(m => m.Digest)].some(d => matchesDigest(repo.Summary.Name, d, q))
   })
 }
 
@@ -110,4 +113,21 @@ export function findRepos(repos: Repository[], params: URLSearchParams, rules = 
       default: return recent || name
     }
   })
+}
+
+export function searchSuggestions(repos: Repository[], term: string) {
+  const q = term.trim().toLowerCase()
+  if (!q) return []
+  return findRepos(repos, new URLSearchParams({ search: q })).slice(0, 6).flatMap(repo => {
+    const name = repo.Summary.Name
+    const items = [{ title: name, url: repoPath(name), tag: false }]
+    if (!name.includes(q) || name === q) {
+      for (const tag of matchingTags(repo, q).slice(0, 5)) {
+        const digest = name === q ? undefined : tag.Manifests.find(m =>
+          m.Digest !== tag.Digest && matchesDigest(name, m.Digest, q))?.Digest
+        items.push({ title: name + ':' + tag.Tag, url: tagPath(name, tag.Tag, digest), tag: true })
+      }
+    }
+    return items
+  }).slice(0, 7)
 }

@@ -3,16 +3,37 @@
 @source "../../index.html";
 
 @theme {
-  --font-display: "Plus Jakarta Sans", "Noto Sans SC", system-ui, -apple-system, sans-serif;
-  --font-sans: "Inter", "Noto Sans SC", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: "IBM Plex Sans", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "Noto Sans SC", "PingFang SC", monospace;
 
-  --radius-tile: 28px;
-  --radius-overlay: 20px;
-  --radius-inner: 18px;
-  --radius-control: 14px;
-  --radius-item: 12px;
-  --radius-icon: 10px;
+  --radius-tile: 24px;
+  --radius-overlay: 16px;
+  --radius-inner: 14px;
+  --radius-control: 10px;
+  --radius-thumb: 6px;
+  --radius-item: 8px;
+  --radius-icon: 8px;
+
+  /* Type scale: Tailwind's own steps (`text-xs` 12 · `text-sm` 14 · `text-base` 16 · `text-lg` 18 ·
+     `text-xl` 20 · `text-2xl` 24 · `text-3xl` 30 · `text-4xl` 36 · `text-5xl` 48 · `text-6xl` 60),
+     plus one micro step for badges, keycaps and axis ticks. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 0.875rem;
+}
+
+/* On 1x low-DPI displays (< 1.5dppx), keep IBM Plex for Latin/digits and fall back to
+   native pixel-hinted CJK so 12–15px Chinese strokes stay crisp. Kept in `@layer theme`
+   so any user `@theme` override after `glaze.css` still wins. */
+@layer theme {
+  @media (max-resolution: 1.49dppx) {
+    :root,
+    :host {
+      --font-display: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+      --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, "PingFang SC", "Microsoft YaHei UI", monospace;
+    }
+  }
 }
 
 /* Class-driven dark mode: add `.dark` to <html> (or any subtree); `.light` re-scopes back. */
@@ -29,9 +50,11 @@
   --color-glaze-n100: var(--glaze-n100);
   --color-glaze-n150: var(--glaze-n150);
   --color-glaze-n300: var(--glaze-n300);
+  --color-glaze-n400: var(--glaze-n400);
   --color-glaze-n500: var(--glaze-n500);
   --color-glaze-n600: var(--glaze-n600);
   --color-glaze-n700: var(--glaze-n700);
+  --color-glaze-n800: var(--glaze-n800);
   --color-glaze-n900: var(--glaze-n900);
   --color-glaze-inverse: var(--glaze-inverse);
   --color-glaze-inverse-hover: var(--glaze-inverse-hover);
@@ -44,6 +67,12 @@
   --color-glaze-lilac-dark: var(--glaze-lilac-dark);
   --color-glaze-aqua-dark: var(--glaze-aqua-dark);
   --color-glaze-ink: var(--glaze-ink);
+  --color-glaze-accent-50: var(--glaze-accent-50);
+  --color-glaze-accent-100: var(--glaze-accent-100);
+  --color-glaze-accent-300: var(--glaze-accent-300);
+  --color-glaze-accent-500: var(--glaze-accent-500);
+  --color-glaze-accent-700: var(--glaze-accent-700);
+  --color-glaze-accent-900: var(--glaze-accent-900);
   --color-glaze-sky-50: var(--glaze-sky-50);
   --color-glaze-sky-100: var(--glaze-sky-100);
   --color-glaze-sky-300: var(--glaze-sky-300);
@@ -112,89 +141,101 @@
 .light,
 .glaze-on-dark {
   /* Neutrals */
-  --glaze-canvas: #F2F4F8;
+  --glaze-canvas: #F7F8FB;
   --glaze-n0: #FFFFFF;
   --glaze-n25: #F6F7F9;
-  --glaze-n50: #F2F3F5;
-  --glaze-n100: #E8EBF0;
-  --glaze-n150: #EEF0F3;
-  --glaze-n300: #CDD3DD;
-  --glaze-n500: #8A90A0;
-  --glaze-n600: #6B7280;
-  --glaze-n700: #5B6170;
+  --glaze-n50: #F1F2F5;
+  --glaze-n100: #E9EBEF;
+  --glaze-n150: #E1E4E9;
+  --glaze-n300: #CDD2DA;
+  --glaze-n400: #A9B0BB;
+  --glaze-n500: #7F8794;
+  --glaze-n600: #656C79;
+  --glaze-n700: #4D5460;
+  --glaze-n800: #323843;
   --glaze-n900: #1B1F27;
 
   /* Sky */
-  --glaze-sky-50: #EEF7FD;
-  --glaze-sky-100: #DDF0FB;
-  --glaze-sky-300: #A9D6F3;
-  --glaze-sky-500: #4A9BD8;
-  --glaze-sky-700: #24557F;
-  --glaze-sky-900: #123A5C;
+  --glaze-sky-50: #F0F8FF;
+  --glaze-sky-100: #DDF0FF;
+  --glaze-sky-300: #A8D8FD;
+  --glaze-sky-500: #3D99D7;
+  --glaze-sky-700: #185C87;
+  --glaze-sky-900: #07324D;
 
   /* Mint */
-  --glaze-mint-50: #F1FAEC;
-  --glaze-mint-100: #E2F5DA;
-  --glaze-mint-300: #B2DE9F;
-  --glaze-mint-500: #49A851;
-  --glaze-mint-700: #2F6B28;
-  --glaze-mint-900: #173F12;
+  --glaze-mint-50: #F1F9F1;
+  --glaze-mint-100: #E0F4E0;
+  --glaze-mint-300: #B1E0B3;
+  --glaze-mint-500: #53A65C;
+  --glaze-mint-700: #2A6531;
+  --glaze-mint-900: #133817;
 
   /* Peach */
-  --glaze-peach-50: #FEF6EA;
-  --glaze-peach-100: #FBEBD4;
-  --glaze-peach-300: #F5C995;
-  --glaze-peach-500: #E3A33B;
-  --glaze-peach-700: #8A4B12;
-  --glaze-peach-900: #4D2306;
+  --glaze-peach-50: #FDF5ED;
+  --glaze-peach-100: #FDEAD6;
+  --glaze-peach-300: #F4C99B;
+  --glaze-peach-500: #DC9038;
+  --glaze-peach-700: #7B4A00;
+  --glaze-peach-900: #452700;
 
   /* Lilac */
-  --glaze-lilac-50: #FAF1FB;
-  --glaze-lilac-100: #F4E3F6;
-  --glaze-lilac-300: #DDB4E2;
-  --glaze-lilac-500: #A970D6;
-  --glaze-lilac-700: #6A2D70;
-  --glaze-lilac-900: #42104A;
+  --glaze-lilac-50: #FBF4FD;
+  --glaze-lilac-100: #F6E7FB;
+  --glaze-lilac-300: #E6C3F1;
+  --glaze-lilac-500: #B077C2;
+  --glaze-lilac-700: #6D4479;
+  --glaze-lilac-900: #3D2344;
 
   /* Rose */
-  --glaze-rose-50: #FDF1F4;
-  --glaze-rose-100: #FBE3E8;
-  --glaze-rose-300: #F2AEBE;
-  --glaze-rose-500: #E0607E;
-  --glaze-rose-700: #8C2440;
-  --glaze-rose-900: #561228;
+  --glaze-rose-50: #FFF3F5;
+  --glaze-rose-100: #FFE6EA;
+  --glaze-rose-300: #FCBFC9;
+  --glaze-rose-500: #D06D82;
+  --glaze-rose-700: #823D4C;
+  --glaze-rose-900: #4A1F29;
 
   /* Lemon */
-  --glaze-lemon-50: #FEFBEA;
-  --glaze-lemon-100: #FBF3C9;
-  --glaze-lemon-300: #F2DE7C;
-  --glaze-lemon-500: #D4B21E;
-  --glaze-lemon-700: #6E5A06;
-  --glaze-lemon-900: #3E3200;
+  --glaze-lemon-50: #FCF9EB;
+  --glaze-lemon-100: #F9F2D0;
+  --glaze-lemon-300: #ECDA88;
+  --glaze-lemon-500: #D2AB0E;
+  --glaze-lemon-700: #665600;
+  --glaze-lemon-900: #382F00;
 
   /* Aqua */
-  --glaze-aqua-50: #EDF9F8;
-  --glaze-aqua-100: #D5F2EF;
-  --glaze-aqua-300: #93DAD3;
-  --glaze-aqua-500: #2FA79B;
-  --glaze-aqua-700: #17625B;
-  --glaze-aqua-900: #0B3D38;
+  --glaze-aqua-50: #EFF9F8;
+  --glaze-aqua-100: #D9F4F0;
+  --glaze-aqua-300: #A1E0D9;
+  --glaze-aqua-500: #04A69D;
+  --glaze-aqua-700: #01645F;
+  --glaze-aqua-900: #013734;
 
   /* Periwinkle */
-  --glaze-periwinkle-50: #F3F4FE;
-  --glaze-periwinkle-100: #E4E6FD;
-  --glaze-periwinkle-300: #B5BAF6;
-  --glaze-periwinkle-500: #7B80EA;
-  --glaze-periwinkle-700: #4A4FB8;
-  --glaze-periwinkle-900: #262B7A;
+  --glaze-periwinkle-50: #F5F6FF;
+  --glaze-periwinkle-100: #E9ECFF;
+  --glaze-periwinkle-300: #C7CEFE;
+  --glaze-periwinkle-500: #7E84EB;
+  --glaze-periwinkle-700: #4949A1;
+  --glaze-periwinkle-900: #272956;
 
   /* Coral */
-  --glaze-coral-50: #FEF2EE;
-  --glaze-coral-100: #FDE5DC;
-  --glaze-coral-300: #F7B39C;
-  --glaze-coral-500: #E5603B;
-  --glaze-coral-700: #A6360F;
-  --glaze-coral-900: #5E1E0A;
+  --glaze-coral-50: #FFF4F1;
+  --glaze-coral-100: #FFE7E0;
+  --glaze-coral-300: #FEC1AE;
+  --glaze-coral-500: #D47152;
+  --glaze-coral-700: #85402A;
+  --glaze-coral-900: #4C2113;
+
+  /* Accent — the one emphasis colour: focus rings, selection, links, the first data series.
+     Follows periwinkle by default. Re-point it with a `glaze-accent-<hue>` class on <html>
+     (or any subtree), or set these six variables to your brand scale. */
+  --glaze-accent-50: var(--glaze-periwinkle-50);
+  --glaze-accent-100: var(--glaze-periwinkle-100);
+  --glaze-accent-300: var(--glaze-periwinkle-300);
+  --glaze-accent-500: var(--glaze-periwinkle-500);
+  --glaze-accent-700: var(--glaze-periwinkle-700);
+  --glaze-accent-900: var(--glaze-periwinkle-900);
 
   /* Semantic surfaces
      inverse    — highest-contrast fill (primary Button, Tooltip, checked Checkbox); flips with the theme
@@ -203,20 +244,21 @@
      scrim      — Dialog / Drawer backdrop (never blurred)
      glass-k    — multiplier for translucent white "glass" blocks on pastel tiles */
   --glaze-inverse: #1B1F27;
-  --glaze-inverse-hover: #2B313D;
+  --glaze-inverse-hover: #2D333D;
   --glaze-on-inverse: #FFFFFF;
   --glaze-raised: #FFFFFF;
-  --glaze-track: #ECECF4;
+  --glaze-track: #E5E7ED;
   --glaze-scrim: rgba(27, 31, 39, 0.38);
   --glaze-glass-k: 1;
 
   /* Elevated neutrals — floating overlays re-map n0…n300 to these (identical in light) */
   --glaze-e0: #FFFFFF;
   --glaze-e25: #F6F7F9;
-  --glaze-e50: #F2F3F5;
-  --glaze-e100: #E8EBF0;
-  --glaze-e150: #EEF0F3;
-  --glaze-e300: #CDD3DD;
+  --glaze-e50: #F1F2F5;
+  --glaze-e100: #E9EBEF;
+  --glaze-e150: #E1E4E9;
+  --glaze-e300: #CDD2DA;
+  --glaze-e400: #A9B0BB;
 
   /* Motion Tiers (CSS-first, GPU-composited) */
   --glaze-dur-exit: 120ms;
@@ -235,14 +277,14 @@
   color-scheme: light;
 
   /* Deep accent tiles (white ink in both themes; not reset by .glaze-on-dark) */
-  --glaze-sky-dark: #123A5C;
-  --glaze-lilac-dark: #42104A;
-  --glaze-aqua-dark: #0B3D38;
+  --glaze-sky-dark: #033353;
+  --glaze-lilac-dark: #44184B;
+  --glaze-aqua-dark: #003934;
   --glaze-ink: #1B1F27;
-  --glaze-sky-dark-soft: #C9DDEE;
-  --glaze-lilac-dark-soft: #E7CDEB;
-  --glaze-aqua-dark-soft: #BFE8E3;
-  --glaze-ink-soft: #C5CAD3;
+  --glaze-sky-dark-soft: #A8D8FD;
+  --glaze-lilac-dark-soft: #E6C3F1;
+  --glaze-aqua-dark-soft: #A1E0D9;
+  --glaze-ink-soft: #CDD2DA;
 
   /* on-accent — text and knobs on saturated 500 fills (Switch, Checkbox, active chips); white in both themes */
   --glaze-on-accent: #FFFFFF;
@@ -260,9 +302,9 @@
 }
 
 /* ================================================================
-   Dark Theme — 「夜釉」
+   Dark Theme
    · Canvas is the deepest layer; tiles sit one step above it, so hierarchy
-     still comes from surface contrast alone (no borders, no shadows).
+     still comes from surface contrast plus the tile hairline (no shadows).
    · Neutrals mirror: n0 = tile surface … n900 = body text.
    · Hue scales mirror: 50/100/300 become low-chroma deep tints (surfaces),
      500 keeps the brand accent, 700/900 become the pastel inks.
@@ -274,117 +316,128 @@
 
   /* Neutrals */
   --glaze-canvas: #0D0F13;
-  --glaze-n0: #181B21;
-  --glaze-n25: #20242C;
-  --glaze-n50: #262A33;
-  --glaze-n100: #2F3540;
-  --glaze-n150: #292E37;
-  --glaze-n300: #444B58;
-  --glaze-n500: #7A8292;
-  --glaze-n600: #959CAB;
-  --glaze-n700: #A9B0BD;
+  --glaze-n0: #171A20;
+  --glaze-n25: #1F2229;
+  --glaze-n50: #242830;
+  --glaze-n100: #2B3039;
+  --glaze-n150: #323842;
+  --glaze-n300: #464C58;
+  --glaze-n400: #5E6573;
+  --glaze-n500: #7A8291;
+  --glaze-n600: #969DAB;
+  --glaze-n700: #ACB3C0;
+  --glaze-n800: #CED3DC;
   --glaze-n900: #EDEFF3;
 
   /* Sky */
-  --glaze-sky-50: #162431;
-  --glaze-sky-100: #1D3246;
-  --glaze-sky-300: #365E82;
-  --glaze-sky-500: #4A9BD8;
-  --glaze-sky-700: #A9D6F3;
-  --glaze-sky-900: #DDF0FB;
+  --glaze-sky-50: #14222D;
+  --glaze-sky-100: #1B3242;
+  --glaze-sky-300: #2B5A7B;
+  --glaze-sky-500: #3D99D7;
+  --glaze-sky-700: #9ED1FA;
+  --glaze-sky-900: #DAEEFF;
 
   /* Mint */
-  --glaze-mint-50: #192717;
-  --glaze-mint-100: #21371E;
-  --glaze-mint-300: #3A6834;
-  --glaze-mint-500: #49A851;
-  --glaze-mint-700: #B2DE9F;
-  --glaze-mint-900: #E2F5DA;
+  --glaze-mint-50: #182418;
+  --glaze-mint-100: #213522;
+  --glaze-mint-300: #38603B;
+  --glaze-mint-500: #53A65C;
+  --glaze-mint-700: #A7DAAA;
+  --glaze-mint-900: #DCF2DD;
 
   /* Peach */
-  --glaze-peach-50: #2F1E15;
-  --glaze-peach-100: #42291B;
-  --glaze-peach-300: #814C21;
-  --glaze-peach-500: #E3A33B;
-  --glaze-peach-700: #F5C995;
-  --glaze-peach-900: #FBEBD4;
+  --glaze-peach-50: #281E13;
+  --glaze-peach-100: #3C2B1A;
+  --glaze-peach-300: #6E4E2A;
+  --glaze-peach-500: #DC9038;
+  --glaze-peach-700: #F0C18F;
+  --glaze-peach-900: #FCE7D2;
 
   /* Lilac */
-  --glaze-lilac-50: #2B1D2D;
-  --glaze-lilac-100: #3D2740;
-  --glaze-lilac-300: #754779;
-  --glaze-lilac-500: #A970D6;
-  --glaze-lilac-700: #DDB4E2;
-  --glaze-lilac-900: #F4E3F6;
+  --glaze-lilac-50: #261C29;
+  --glaze-lilac-100: #38283D;
+  --glaze-lilac-300: #674770;
+  --glaze-lilac-500: #B077C2;
+  --glaze-lilac-700: #E0BBEC;
+  --glaze-lilac-900: #F5E5FA;
 
   /* Rose */
-  --glaze-rose-50: #321B20;
-  --glaze-rose-100: #46252C;
-  --glaze-rose-300: #87424F;
-  --glaze-rose-500: #E0607E;
-  --glaze-rose-700: #F2AEBE;
-  --glaze-rose-900: #FBE3E8;
+  --glaze-rose-50: #2C1B1E;
+  --glaze-rose-100: #41262B;
+  --glaze-rose-300: #78434D;
+  --glaze-rose-500: #D06D82;
+  --glaze-rose-700: #F8B6C1;
+  --glaze-rose-900: #FFE3E7;
 
   /* Lemon */
-  --glaze-lemon-50: #272313;
-  --glaze-lemon-100: #373018;
-  --glaze-lemon-300: #6A5A1E;
-  --glaze-lemon-500: #D4B21E;
-  --glaze-lemon-700: #F2DE7C;
-  --glaze-lemon-900: #FBF3C9;
+  --glaze-lemon-50: #242113;
+  --glaze-lemon-100: #342F1A;
+  --glaze-lemon-300: #5F552A;
+  --glaze-lemon-500: #D2AB0E;
+  --glaze-lemon-700: #DFCB71;
+  --glaze-lemon-900: #F4ECC7;
 
   /* Aqua */
-  --glaze-aqua-50: #172624;
-  --glaze-aqua-100: #1D3632;
-  --glaze-aqua-300: #2D6660;
-  --glaze-aqua-500: #2FA79B;
-  --glaze-aqua-700: #93DAD3;
+  --glaze-aqua-50: #112423;
+  --glaze-aqua-100: #163533;
+  --glaze-aqua-300: #1C615C;
+  --glaze-aqua-500: #04A69D;
+  --glaze-aqua-700: #95DAD3;
   --glaze-aqua-900: #D5F2EF;
 
   /* Periwinkle */
-  --glaze-periwinkle-50: #1D2134;
-  --glaze-periwinkle-100: #282E4B;
-  --glaze-periwinkle-300: #4D558F;
-  --glaze-periwinkle-500: #7B80EA;
-  --glaze-periwinkle-700: #B5BAF6;
-  --glaze-periwinkle-900: #E4E6FD;
+  --glaze-periwinkle-50: #1D1F2E;
+  --glaze-periwinkle-100: #2A2D45;
+  --glaze-periwinkle-300: #4C5080;
+  --glaze-periwinkle-500: #7E84EB;
+  --glaze-periwinkle-700: #BFC6FF;
+  --glaze-periwinkle-900: #E7EAFF;
 
   /* Coral */
-  --glaze-coral-50: #321C16;
-  --glaze-coral-100: #47261D;
-  --glaze-coral-300: #874632;
-  --glaze-coral-500: #E5603B;
-  --glaze-coral-700: #F7B39C;
-  --glaze-coral-900: #FDE5DC;
+  --glaze-coral-50: #2C1C17;
+  --glaze-coral-100: #41271F;
+  --glaze-coral-300: #794636;
+  --glaze-coral-500: #D47152;
+  --glaze-coral-700: #FAB9A4;
+  --glaze-coral-900: #FFE5DD;
+
+  /* Accent */
+  --glaze-accent-50: var(--glaze-periwinkle-50);
+  --glaze-accent-100: var(--glaze-periwinkle-100);
+  --glaze-accent-300: var(--glaze-periwinkle-300);
+  --glaze-accent-500: var(--glaze-periwinkle-500);
+  --glaze-accent-700: var(--glaze-periwinkle-700);
+  --glaze-accent-900: var(--glaze-periwinkle-900);
 
   /* Semantic surfaces */
   --glaze-inverse: #EDEFF3;
   --glaze-inverse-hover: #FFFFFF;
   --glaze-on-inverse: #14171C;
-  --glaze-raised: #3D4350;
-  --glaze-track: #2A2F3A;
+  --glaze-raised: #3E4450;
+  --glaze-track: #292E37;
   --glaze-scrim: rgba(0, 0, 0, 0.62);
   --glaze-glass-k: 0.12;
 
   /* Deep accent tiles */
-  --glaze-sky-dark: #15446B;
-  --glaze-lilac-dark: #4E1757;
-  --glaze-aqua-dark: #0E4943;
-  --glaze-ink: #2B303B;
-  --glaze-sky-dark-soft: #C9DDEE;
-  --glaze-lilac-dark-soft: #E7CDEB;
-  --glaze-aqua-dark-soft: #BFE8E3;
-  --glaze-ink-soft: #C5CAD3;
+  --glaze-sky-dark: #084066;
+  --glaze-lilac-dark: #53245A;
+  --glaze-aqua-dark: #024742;
+  --glaze-ink: #2A2F38;
+  --glaze-sky-dark-soft: #A8D8FD;
+  --glaze-lilac-dark-soft: #E6C3F1;
+  --glaze-aqua-dark-soft: #A1E0D9;
+  --glaze-ink-soft: #CDD2DA;
 
   --glaze-on-accent: #FFFFFF;
 
   /* Elevated neutrals */
-  --glaze-e0: #20242C;
-  --glaze-e25: #282D36;
-  --glaze-e50: #2D323C;
-  --glaze-e100: #383E4A;
-  --glaze-e150: #30353F;
-  --glaze-e300: #4D5564;
+  --glaze-e0: #1F2229;
+  --glaze-e25: #262A32;
+  --glaze-e50: #2C303A;
+  --glaze-e100: #333943;
+  --glaze-e150: #3B404C;
+  --glaze-e300: #4F5562;
+  --glaze-e400: #666D7C;
 
   /* Elevation */
   --glaze-shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -399,6 +452,7 @@
 .glaze-elevated,
 .glaze-popup,
 .glaze-dialog-popup,
+.glaze-floating-panel,
 .glaze-drawer-popup,
 .glaze-toast-root,
 .glaze-toast-anchored-root {
@@ -408,6 +462,91 @@
   --glaze-n100: var(--glaze-e100);
   --glaze-n150: var(--glaze-e150);
   --glaze-n300: var(--glaze-e300);
+  --glaze-n400: var(--glaze-e400);
+}
+
+/* Accent presets. The scale is re-declared inside nested theme scopes too, so a deep card
+   or a pinned `.light` / `.dark` subtree under an accent class keeps the same hue. */
+.glaze-accent-sky,
+.glaze-accent-sky :is(.light, .dark, .glaze-on-dark) {
+  --glaze-accent-50: var(--glaze-sky-50);
+  --glaze-accent-100: var(--glaze-sky-100);
+  --glaze-accent-300: var(--glaze-sky-300);
+  --glaze-accent-500: var(--glaze-sky-500);
+  --glaze-accent-700: var(--glaze-sky-700);
+  --glaze-accent-900: var(--glaze-sky-900);
+}
+.glaze-accent-mint,
+.glaze-accent-mint :is(.light, .dark, .glaze-on-dark) {
+  --glaze-accent-50: var(--glaze-mint-50);
+  --glaze-accent-100: var(--glaze-mint-100);
+  --glaze-accent-300: var(--glaze-mint-300);
+  --glaze-accent-500: var(--glaze-mint-500);
+  --glaze-accent-700: var(--glaze-mint-700);
+  --glaze-accent-900: var(--glaze-mint-900);
+}
+.glaze-accent-peach,
+.glaze-accent-peach :is(.light, .dark, .glaze-on-dark) {
+  --glaze-accent-50: var(--glaze-peach-50);
+  --glaze-accent-100: var(--glaze-peach-100);
+  --glaze-accent-300: var(--glaze-peach-300);
+  --glaze-accent-500: var(--glaze-peach-500);
+  --glaze-accent-700: var(--glaze-peach-700);
+  --glaze-accent-900: var(--glaze-peach-900);
+}
+.glaze-accent-lilac,
+.glaze-accent-lilac :is(.light, .dark, .glaze-on-dark) {
+  --glaze-accent-50: var(--glaze-lilac-50);
+  --glaze-accent-100: var(--glaze-lilac-100);
+  --glaze-accent-300: var(--glaze-lilac-300);
+  --glaze-accent-500: var(--glaze-lilac-500);
+  --glaze-accent-700: var(--glaze-lilac-700);
+  --glaze-accent-900: var(--glaze-lilac-900);
+}
+.glaze-accent-rose,
+.glaze-accent-rose :is(.light, .dark, .glaze-on-dark) {
+  --glaze-accent-50: var(--glaze-rose-50);
+  --glaze-accent-100: var(--glaze-rose-100);
+  --glaze-accent-300: var(--glaze-rose-300);
+  --glaze-accent-500: var(--glaze-rose-500);
+  --glaze-accent-700: var(--glaze-rose-700);
+  --glaze-accent-900: var(--glaze-rose-900);
+}
+.glaze-accent-lemon,
+.glaze-accent-lemon :is(.light, .dark, .glaze-on-dark) {
+  --glaze-accent-50: var(--glaze-lemon-50);
+  --glaze-accent-100: var(--glaze-lemon-100);
+  --glaze-accent-300: var(--glaze-lemon-300);
+  --glaze-accent-500: var(--glaze-lemon-500);
+  --glaze-accent-700: var(--glaze-lemon-700);
+  --glaze-accent-900: var(--glaze-lemon-900);
+}
+.glaze-accent-aqua,
+.glaze-accent-aqua :is(.light, .dark, .glaze-on-dark) {
+  --glaze-accent-50: var(--glaze-aqua-50);
+  --glaze-accent-100: var(--glaze-aqua-100);
+  --glaze-accent-300: var(--glaze-aqua-300);
+  --glaze-accent-500: var(--glaze-aqua-500);
+  --glaze-accent-700: var(--glaze-aqua-700);
+  --glaze-accent-900: var(--glaze-aqua-900);
+}
+.glaze-accent-periwinkle,
+.glaze-accent-periwinkle :is(.light, .dark, .glaze-on-dark) {
+  --glaze-accent-50: var(--glaze-periwinkle-50);
+  --glaze-accent-100: var(--glaze-periwinkle-100);
+  --glaze-accent-300: var(--glaze-periwinkle-300);
+  --glaze-accent-500: var(--glaze-periwinkle-500);
+  --glaze-accent-700: var(--glaze-periwinkle-700);
+  --glaze-accent-900: var(--glaze-periwinkle-900);
+}
+.glaze-accent-coral,
+.glaze-accent-coral :is(.light, .dark, .glaze-on-dark) {
+  --glaze-accent-50: var(--glaze-coral-50);
+  --glaze-accent-100: var(--glaze-coral-100);
+  --glaze-accent-300: var(--glaze-coral-300);
+  --glaze-accent-500: var(--glaze-coral-500);
+  --glaze-accent-700: var(--glaze-coral-700);
+  --glaze-accent-900: var(--glaze-coral-900);
 }
 
 /* Translucent white "glass" block for pastel tiles: `glaze-glass-68` = 68% white in
@@ -430,15 +569,59 @@ body {
   background-color: var(--glaze-canvas);
   color: var(--glaze-n900);
   font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  font-variant-numeric: tabular-nums;
+  font-synthesis-style: none;
+  text-autospace: normal;
+}
+
+/* Keep native subpixel rendering crisp on 1x displays (especially dense CJK strokes).
+   Enable grayscale smoothing only on HiDPI displays or dark surfaces. */
+@media (min-resolution: 2dppx) {
+  html,
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+.dark,
+.glaze-on-dark {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-variant-numeric: tabular-nums;
+}
+
+@media (max-resolution: 1.99dppx) {
+  .light {
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: auto;
+  }
 }
 
 /* Base UI Portal Root Isolation */
 #root {
   isolation: isolate;
   min-height: 100vh;
+}
+
+/* Touch target: on touch screens, grows the tappable area of a small control to 44px
+   without changing its size. Set `[--glaze-hit-size:32px]` where neighbors sit close.
+   Uses ::before so the control's own positioned children (thumbs, icons) stay on top. */
+@layer components {
+  @media (pointer: coarse) {
+    .glaze-hit-area {
+      position: relative;
+    }
+    .glaze-hit-area::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, var(--glaze-hit-size, 44px));
+      height: max(100%, var(--glaze-hit-size, 44px));
+      transform: translate(-50%, -50%);
+    }
+  }
 }
 
 /* Glaze Grid System — Artboard 02 Spec */
@@ -556,7 +739,7 @@ body {
 }
 
 .animate-glaze-shimmer {
-  background: linear-gradient(90deg, var(--glaze-n700) 0%, var(--glaze-periwinkle-500) 45%, var(--glaze-n700) 90%);
+  background: linear-gradient(90deg, var(--glaze-n700) 0%, var(--glaze-accent-500) 45%, var(--glaze-n700) 90%);
   background-size: 200% auto;
   background-clip: text;
   -webkit-background-clip: text;
@@ -579,7 +762,37 @@ body {
   animation: glaze-caret 1s step-end infinite;
 }
 
-/* Display typography helper */
+/* Skeleton surface shimmer overlay (works on light, dark, and tinted tiles) */
+@keyframes glaze-skeleton-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+.animate-glaze-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(255 255 255 / calc(0.45 * var(--glaze-glass-k, 1))) 50%,
+    transparent 100%
+  );
+  animation: glaze-skeleton-sweep 1.5s var(--glaze-ease-standard) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-glaze-skeleton::after {
+    animation: none;
+    display: none;
+  }
+}
+
+/* Display & mono typography helpers */
 .font-glaze-display {
   font-family: var(--font-display);
 }
@@ -589,7 +802,7 @@ body {
 
 /* Crisp focus ring */
 .glaze-focus:focus-visible {
-  outline: 2px solid var(--glaze-periwinkle-500);
+  outline: 2px solid var(--glaze-accent-500);
   outline-offset: 2px;
 }
 
@@ -606,19 +819,22 @@ body {
 
 @supports (corner-shape: superellipse(1.6)) {
   :root {
-    --radius-tile: 32px;
-    --radius-overlay: 23px;
-    --radius-inner: 21px;
-    --radius-control: 16px;
+    --radius-tile: 27px;
+    --radius-overlay: 18px;
+    --radius-inner: 16px;
+    --radius-control: 12px;
+    --radius-thumb: 7px;
   }
 
   .rounded-tile,
   .rounded-overlay,
   .rounded-inner,
   .rounded-control,
+  .rounded-thumb,
   .glaze-toast-root,
   .glaze-toast-anchored-root,
-  .glaze-topology .react-flow__minimap {
+  .glaze-topology .react-flow__minimap,
+  .lightbox3-image {
     corner-shape: superellipse(1.6);
   }
 }
@@ -677,6 +893,27 @@ body {
   opacity: 0;
   transform: translate3d(0, 6px, 0) scale(0.96);
   transition-duration: var(--glaze-dur-modal-exit);
+}
+
+/* Non-modal window: moves and resizes with the same timing it opens with, but follows the pointer directly */
+.glaze-floating-panel {
+  transition-property: opacity, transform, top, left, width, height;
+  transition-duration: var(--glaze-dur-base);
+  transition-timing-function: var(--glaze-ease-standard);
+}
+
+.glaze-floating-panel[data-starting-style],
+.glaze-floating-panel[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.96);
+}
+
+.glaze-floating-panel[data-ending-style] {
+  transition-duration: var(--glaze-dur-modal-exit);
+}
+
+.glaze-floating-panel[data-gesture] {
+  transition: none;
 }
 
 .glaze-drawer-backdrop {
@@ -831,7 +1068,7 @@ body {
   margin: 0 auto;
   width: 100%;
   box-sizing: border-box;
-  border-radius: var(--radius-overlay, 20px);
+  border-radius: var(--radius-overlay, 16px);
   border: 1px solid var(--glaze-n100);
   background: var(--glaze-n0);
   padding: 14px 16px;
@@ -1012,7 +1249,7 @@ body {
 .glaze-toast-anchored-root {
   position: relative;
   box-sizing: border-box;
-  border-radius: var(--radius-inner, 18px);
+  border-radius: var(--radius-inner, 14px);
   border: 1px solid var(--glaze-n100);
   background: var(--glaze-n0);
   padding: 9px 13px;
@@ -1032,6 +1269,81 @@ body {
 
 .glaze-toast-anchored-root[data-ending-style] {
   transition-duration: var(--glaze-dur-exit);
+}
+
+/* ================================================================
+   Lightbox Overrides (lightbox3)
+   lightbox3 builds its own elements on <body>, so they are styled by its class
+   names. Dark in both themes; `glaze-on-dark` is on the overlay.
+   ================================================================ */
+body > .lightbox3-overlay {
+  --lb-z-index: 50;
+  --lb-backdrop-color: color-mix(in srgb, var(--glaze-ink) 35%, rgb(0 0 0 / 0.97));
+  --lb-chrome-bg: var(--glaze-ink);
+  --lb-chrome-text: var(--glaze-n0);
+  --lb-chrome-font-size: 0.875rem;
+  --lb-chrome-border-radius: 26px;
+  --lb-image-border-radius: var(--radius-overlay, 16px);
+  /* Keeps the image clear of the caption bar and the arrows */
+  --lb-image-padding: 76px;
+}
+
+.lightbox3-overlay .lightbox3-chrome {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  letter-spacing: normal;
+}
+
+.lightbox3-overlay .lightbox3-counter {
+  color: var(--glaze-ink-soft);
+  font-size: 0.75rem;
+  letter-spacing: normal;
+}
+
+.lightbox3-overlay .lightbox3-caption {
+  color: inherit;
+  font-weight: 400;
+  line-height: 1.25rem;
+}
+
+.lightbox3-overlay .lightbox3-close,
+.lightbox3-overlay .lightbox3-arrow {
+  width: 40px;
+  height: 40px;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: color-mix(in srgb, var(--glaze-n0) 15%, var(--glaze-ink));
+  box-shadow: none;
+  color: var(--glaze-n0);
+}
+
+.lightbox3-overlay .lightbox3-close:hover,
+.lightbox3-overlay .lightbox3-arrow:hover {
+  background: color-mix(in srgb, var(--glaze-n0) 25%, var(--glaze-ink));
+}
+
+.lightbox3-overlay .lightbox3-close:focus-visible,
+.lightbox3-overlay .lightbox3-arrow:focus-visible {
+  outline: 2px solid var(--glaze-accent-500);
+}
+
+.lightbox3-overlay .lightbox3-close svg,
+.lightbox3-overlay .lightbox3-arrow svg {
+  width: 20px;
+  height: 20px;
+  opacity: 1;
+}
+
+.lightbox3-overlay .lightbox3-spinner {
+  border-color: color-mix(in srgb, var(--glaze-n0) 20%, transparent);
+  border-top-color: var(--glaze-n0);
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+  body > .lightbox3-overlay {
+    --lb-image-padding: 12px;
+  }
 }
 
 /* ================================================================
@@ -1061,10 +1373,14 @@ body {
   --xy-node-boxshadow-hover: none;
   --xy-node-boxshadow-selected: none;
   --xy-edge-stroke: var(--glaze-n300);
-  --xy-edge-stroke-selected: var(--glaze-periwinkle-500);
+  --xy-edge-stroke-selected: var(--glaze-accent-500);
   --xy-minimap-background-color: var(--glaze-n0);
   --xy-minimap-mask-background-color: color-mix(in srgb, var(--glaze-canvas) 72%, transparent);
   --xy-attribution-background-color: transparent;
+}
+
+.glaze-topology[data-surface='transparent'] {
+  --xy-background-color: transparent;
 }
 
 .glaze-topology .react-flow__node {
@@ -1079,6 +1395,12 @@ body {
   outline: none;
 }
 
+/* When keyboard focus lands on a node, draw the focus ring on the card so the radii match */
+.glaze-topology .react-flow__node:focus-visible > [data-slot^='topology-'] {
+  outline: 2px solid var(--glaze-accent-500);
+  outline-offset: 3px;
+}
+
 .glaze-topology .react-flow__edge-path {
   transition: stroke 160ms ease, opacity 180ms ease, stroke-width 160ms ease;
 }
@@ -1089,7 +1411,7 @@ body {
 }
 
 .glaze-topology .react-flow__minimap {
-  border-radius: var(--radius-inner, 18px);
+  border-radius: var(--radius-inner, 14px);
   overflow: hidden;
   border: 1px solid var(--glaze-n100);
   box-shadow: var(--glaze-shadow-overlay);

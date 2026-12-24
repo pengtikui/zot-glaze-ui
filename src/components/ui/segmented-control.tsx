@@ -2,20 +2,23 @@ import * as React from 'react'
 import { Tabs as BaseTabs } from '@base-ui/react/tabs'
 import { cn } from 'cn'
 
+export type SegmentedControlChangeEventDetails = BaseTabs.Root.ChangeEventDetails
+
 export interface SegmentedControlProps<T extends string = string>
-  extends Omit<
-    React.ComponentProps<typeof BaseTabs.Root>,
-    'value' | 'defaultValue' | 'onValueChange' | 'className'
-  > {
-  /** 选项数据；也可以直接把 SegmentedControlItem 写成 children */
+  extends Omit<React.ComponentProps<typeof BaseTabs.List>, 'defaultValue' | 'className'> {
+  /** Option data; or write SegmentedControlItem directly as children */
   options?: SegmentedOption<T>[]
+  /** Selected option (controlled) */
   value?: T
+  /** Initially selected option (uncontrolled) */
   defaultValue?: T
-  onValueChange?: (value: T) => void
+  /** Called with the value of the option the user picks */
+  onValueChange?: (value: T, eventDetails: SegmentedControlChangeEventDetails) => void
+  /** Item height: sm 28px, md 32px */
   size?: 'sm' | 'md'
-  /** 放在深色背景上 */
+  /** On a dark background */
   dark?: boolean
-  /** 加在胶囊轨道上，可改宽度、底色、圆角 */
+  /** Goes on the pill track; change width, background and corner radius here */
   className?: string
 }
 
@@ -32,18 +35,18 @@ const SegmentedControlContext = React.createContext<{ size: 'sm' | 'md'; dark: b
 })
 
 /**
- * 分段选择。`options` 生成选项，或者在 children 里写 SegmentedControlItem。
- * 选中项下方的浮起胶囊会自动渲染（`data-slot="segmented-control-indicator"`）。
+ * Segmented control. `options` generates the items, or write SegmentedControlItem in children.
+ * The raised pill under the selected item is rendered automatically (`data-slot="segmented-control-indicator"`).
  */
 export function SegmentedControl<T extends string = string>({
   options,
+  value,
+  defaultValue,
   onValueChange,
   size = 'md',
   dark = false,
   className,
   children,
-  'aria-label': ariaLabel,
-  'aria-labelledby': ariaLabelledBy,
   ...props
 }: SegmentedControlProps<T>) {
   const context = React.useMemo(() => ({ size, dark }), [size, dark])
@@ -52,19 +55,19 @@ export function SegmentedControl<T extends string = string>({
       <BaseTabs.Root
         data-slot="segmented-control-root"
         className="contents"
-        onValueChange={onValueChange ? (value) => onValueChange(value as T) : undefined}
-        {...props}
+        value={value}
+        defaultValue={defaultValue}
+        onValueChange={onValueChange}
       >
         <BaseTabs.List
           data-slot="segmented-control"
           data-size={size}
-          aria-label={ariaLabel}
-          aria-labelledby={ariaLabelledBy}
           className={cn(
             'relative isolate inline-flex w-fit items-center rounded-full p-1',
             dark ? 'glaze-on-dark bg-glaze-n0/12' : 'bg-glaze-n50',
             className,
           )}
+          {...props}
         >
           {options?.map((option) => (
             <SegmentedControlItem key={option.value} value={option.value}>
@@ -92,9 +95,9 @@ export function SegmentedControlItem({
     <BaseTabs.Tab
       data-slot="segmented-control-item"
       className={cn(
-        'relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full font-semibold whitespace-nowrap select-none outline-none',
+        'relative z-10 inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full font-medium whitespace-nowrap select-none outline-none',
         'transition-colors duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]',
-        size === 'sm' ? 'h-7 px-3 text-[12px]' : 'h-8 px-4 text-[13px]',
+        size === 'sm' ? 'h-7 px-3 text-xs' : 'h-8 px-4 text-sm',
         dark
           ? 'text-glaze-n0/75 hover:text-glaze-n0 data-active:text-glaze-n900'
           : 'text-glaze-n700 hover:text-glaze-n900 data-active:text-glaze-n900',
@@ -105,13 +108,13 @@ export function SegmentedControlItem({
   )
 }
 
-/** 选项右侧的计数 */
+/** Count on the right of the option */
 export function SegmentedControlBadge({ className, ...props }: React.ComponentProps<'span'>) {
   return (
     <span
       data-slot="segmented-control-badge"
       className={cn(
-        'rounded-full bg-glaze-n50 px-1.5 py-0.5 text-[10px] font-bold text-glaze-n700',
+        'rounded-full bg-glaze-n50 px-1.5 py-0.5 text-xs font-medium text-glaze-n700',
         className,
       )}
       {...props}

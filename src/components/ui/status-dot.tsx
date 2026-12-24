@@ -3,10 +3,11 @@ import { cn } from 'cn'
 import type { Status } from '@/lib/tokens'
 
 export interface StatusDotProps extends React.ComponentProps<'span'> {
+  /** Status that sets the color of the dot */
   status?: Status
-  /** 动效：static 静止、ripple 向外扩散、blink 闪烁 */
+  /** Animation: static, ripple spreads outward, blink */
   mode?: 'static' | 'ripple' | 'blink'
-  /** 直径：sm 7px、md 9px、lg 12px；不传为 8px */
+  /** Diameter: sm 7px, md 9px, lg 12px; 8px when omitted */
   size?: 'sm' | 'md' | 'lg'
 }
 
@@ -24,7 +25,7 @@ const SIZE_CLASSES = {
   lg: 'size-3',
 }
 
-/** 状态圆点。颜色取自文字色，`className` 里写 `text-*` 可以换色，写 `size-*` 可以改直径。 */
+/** Status dot. Color comes from the text color: set `text-*` in `className` to change it, `size-*` to change the diameter. */
 export function StatusDot({
   status = 'normal',
   mode = 'static',

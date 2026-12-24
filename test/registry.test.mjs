@@ -3,7 +3,7 @@ import test from 'node:test'
 import { deletePath, deleteTag, listRepositories, togglePreference, vulnerabilities } from '../src/api.ts'
 import {
   artifact, findRepos, formatSize, knownPlatforms, matchingTags, pullCommand, repoPath,
-  shortTag, tagPath,
+  searchSuggestions, shortTag, tagPath,
 } from '../src/model.ts'
 
 const tag = {
@@ -57,6 +57,23 @@ test('label formatting never truncates the command sent to the clipboard', () =>
   assert.equal(artifact('application/vnd.oci.image.config.v1+json'), false)
   assert.equal(formatSize(1800000), '1.8 MB')
   assert.equal(formatSize(null), '—')
+})
+
+test('search suggestions keep full tag links and select the matching platform digest', () => {
+  const repos = [node, app, cache]
+  assert.deepEqual(searchSuggestions(repos, '  '), [])
+  assert.deepEqual(searchSuggestions(repos, 'team/app:build'), [
+    { title: 'team/app', url: '/image/team%2Fapp', tag: false },
+    { title: 'team/app:build', url: '/image/team%2Fapp/tag/build', tag: true },
+  ])
+  for (const query of ['5678', 'SHA256:5678', 'library/node@sha256:5678']) {
+    const hit = searchSuggestions(repos, query).find(item => item.tag)
+    assert.equal(hit.url, '/image/library%2Fnode/tag/latest?digest=sha256%3A5678')
+  }
+  for (const query of ['library/node', 'sha256:0000', 'library/node@sha256:0000']) {
+    const index = searchSuggestions(repos, query).find(item => item.title === 'library/node:latest')
+    assert.equal(index.url, '/image/library%2Fnode/tag/latest')
+  }
 })
 
 test('catalog follows the Link cursor on the same endpoint and retains untagged repos', async t => {

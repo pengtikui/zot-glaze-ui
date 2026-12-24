@@ -1,12 +1,30 @@
-import { createContext, useContext, useEffect, useState, type ReactElement, type ReactNode } from 'react'
+import { useContext, useState, type ReactElement, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowClockwise, BookmarkSimple, CaretLeft, CaretRight, Check, Copy, Cube, MagnifyingGlass,
-  Package, ShieldCheck, Star, WarningCircle } from '@phosphor-icons/react'
+import {
+  ArrowClockwiseIcon, BookmarkSimpleIcon, CheckIcon, CopyIcon, CubeIcon, PackageIcon, StarIcon,
+} from '@phosphor-icons/react'
+import { Alert, AlertAction, AlertContent, AlertDescription, AlertIcon } from '@/components/ui/alert'
+import {
+  Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator,
+} from '@/components/ui/breadcrumb'
 import { Button, type ButtonProps } from '@/components/ui/button'
+import { CopyButton as GlazeCopyButton } from '@/components/ui/copy-button'
+import { EmptyState, EmptyStateActions, EmptyStateIcon, EmptyStateTitle } from '@/components/ui/empty-state'
 import { HueTag } from '@/components/ui/hue-tag'
 import { ItemIcon } from '@/components/ui/item-icon'
+import { KeyValueItem, KeyValueLabel, KeyValueValue } from '@/components/ui/key-value-list'
+import { OverflowList, OverflowListCount } from '@/components/ui/overflow-list'
+import {
+  getPaginationRange, Pagination as GlazePagination, PaginationContent, PaginationEllipsis,
+  PaginationItem, PaginationLink, PaginationNext, PaginationPrevious,
+} from '@/components/ui/pagination'
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { SkeletonText } from '@/components/ui/skeleton'
+import { StatusPill } from '@/components/ui/status-pill'
+import { useToast } from '@/components/ui/toast'
+import { Toggle } from '@/components/ui/toggle'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { errorText } from './errors'
 import { useLanguage } from './i18n/Language'
@@ -15,11 +33,25 @@ import { pageSize, togglePreference } from './api'
 import { LocalPreferences, toggleLocal } from './preferences'
 import { artifact, digestPreview, knownPlatforms, platformName, pullCommand, repoPath } from './model'
 import { source, hasSources } from './sources'
-import type { Manifest, Signature, Summary, Tag } from './types'
+import type { Manifest, Platform, Signature, Summary, Tag } from './types'
 
-export type Notice = 'copied' | 'savedLocally' | 'deleted' | Error
-export const Notify = createContext<(message: Notice) => void>(() => {})
 export const host = location.host
+
+type Notice = 'copied' | 'savedLocally' | 'deleted' | Error
+
+function NoticeText({ message }: { message: Notice }) {
+  const { t } = useLanguage()
+  return typeof message === 'string' ? t[message] : errorText(message, t)
+}
+
+export function useNotify() {
+  const toast = useToast()
+  return (message: Notice) => toast({
+    id: 'registry-notice',
+    title: <NoticeText message={message} />,
+    status: typeof message !== 'string' ? 'error' : message === 'savedLocally' ? 'info' : 'normal',
+  })
+}
 
 export function Hint({ label, children }: { label: string; children: ReactElement }) {
   return <Tooltip><TooltipTrigger render={children} />
@@ -36,25 +68,17 @@ export function CopyButton({ value, label, children }: {
   value: string; label?: string; children?: ReactNode
 }) {
   const { t } = useLanguage()
-  const notify = useContext(Notify)
-  const [done, setDone] = useState(false)
-  useEffect(() => {
-    if (!done) return
-    const id = setTimeout(() => setDone(false), 1500)
-    return () => clearTimeout(id)
-  }, [done])
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value)
-      setDone(true)
-      notify('copied')
-    } catch {
-      window.prompt(t.copyManually, value)
-    }
-  }
-  const icon = done ? <Check size={16} weight="bold" className="text-glaze-mint-700" /> : <Copy size={16} />
-  return children ? <Button size="sm" onClick={copy}>{icon}{done ? t.copied : children}</Button> :
-    <IconButton label={done ? t.copied : (label ?? t.copyDigest)} onClick={copy}>{icon}</IconButton>
+  const notify = useNotify()
+  const name = label ?? t.copyDigest
+  const button = <GlazeCopyButton value={value} timeout={1500} size={children ? 'sm' : 'icon'}
+    variant={children ? 'primary' : 'ghost'} className={children ? undefined : 'size-8'}
+    onCopied={() => notify('copied')} onCopyError={() => window.prompt(t.copyManually, value)}>
+    {status => <>
+      {status === 'copied' ? <CheckIcon size={16} weight="bold" /> : <CopyIcon size={16} />}
+      <span className={children ? undefined : 'sr-only'}>{status === 'copied' ? t.copied : children ?? name}</span>
+    </>}
+  </GlazeCopyButton>
+  return children ? button : <Hint label={name}>{button}</Hint>
 }
 
 export function QuickPull({ name, tag }: { name: string; tag: Tag }) {
@@ -67,6 +91,13 @@ export function Digest({ value }: { value: string }) {
   return <span className="inline-flex min-w-0 items-center font-mono text-xs">
     <span className="truncate" title={value}>{digestPreview(value)}</span><CopyButton value={value} />
   </span>
+}
+
+export function Property({ label, children }: { label: string; children: ReactNode }) {
+  return <KeyValueItem className="flex-wrap justify-start gap-x-1.5 gap-y-0.5">
+    <KeyValueLabel>{label}</KeyValueLabel>
+    <KeyValueValue>{children}</KeyValueValue>
+  </KeyValueItem>
 }
 
 export function Time({ value }: { value?: string | null }) {
@@ -95,15 +126,15 @@ export function Refresh() {
     setPending(true)
     try { await client.invalidateQueries() } finally { setPending(false) }
   }
-  return <IconButton label={t.refresh} onClick={refresh} disabled={pending} variant="secondary" className="size-9">
-    <ArrowClockwise size={17} className={pending ? 'animate-spin' : ''} />
+  return <IconButton label={t.refresh} onClick={refresh} loading={pending} variant="secondary" className="size-9">
+    <ArrowClockwiseIcon size={17} />
   </IconButton>
 }
 
 export function Preferences({ summary }: { summary: Summary }) {
   const { t } = useLanguage()
   const client = useQueryClient()
-  const notify = useContext(Notify)
+  const notify = useNotify()
   const local = useContext(LocalPreferences)
   const { mutate, isPending } = useMutation({
     mutationFn: async (action: 'toggleStar' | 'toggleBookmark') => local
@@ -114,15 +145,23 @@ export function Preferences({ summary }: { summary: Summary }) {
     },
     onError: error => notify(error),
   })
-  return <div className="flex items-center">
-    <IconButton label={summary.IsStarred ? t.removeStar : t.addStar} aria-pressed={summary.IsStarred}
-      disabled={isPending} onClick={() => mutate('toggleStar')}>
-      <Star size={17} weight={summary.IsStarred ? 'fill' : 'regular'} className={summary.IsStarred ? 'text-glaze-peach-500' : ''} />
-    </IconButton>
-    <IconButton label={summary.IsBookmarked ? t.removeBookmark : t.addBookmark} aria-pressed={summary.IsBookmarked}
-      disabled={isPending} onClick={() => mutate('toggleBookmark')}>
-      <BookmarkSimple size={17} weight={summary.IsBookmarked ? 'fill' : 'regular'} className={summary.IsBookmarked ? 'text-glaze-periwinkle-700' : ''} />
-    </IconButton>
+  const star = summary.IsStarred ? t.removeStar : t.addStar
+  const bookmark = summary.IsBookmarked ? t.removeBookmark : t.addBookmark
+  return <div className="flex items-center gap-0.5">
+    <Hint label={star}>
+      <Toggle aria-label={star} pressed={summary.IsStarred} disabled={isPending}
+        onPressedChange={() => mutate('toggleStar')} size="sm"
+        className="size-8 bg-transparent p-0 data-pressed:bg-glaze-peach-100 data-pressed:text-glaze-peach-700">
+        <StarIcon size={17} weight={summary.IsStarred ? 'fill' : 'regular'} />
+      </Toggle>
+    </Hint>
+    <Hint label={bookmark}>
+      <Toggle aria-label={bookmark} pressed={summary.IsBookmarked} disabled={isPending}
+        onPressedChange={() => mutate('toggleBookmark')} size="sm"
+        className="size-8 bg-transparent p-0 data-pressed:bg-glaze-accent-100 data-pressed:text-glaze-accent-700">
+        <BookmarkSimpleIcon size={17} weight={summary.IsBookmarked ? 'fill' : 'regular'} />
+      </Toggle>
+    </Hint>
   </div>
 }
 
@@ -135,63 +174,108 @@ export function Source({ name }: { name: string }) {
 
 export function RepoIcon({ name }: { name: string }) {
   const provider = source(name)
-  const Icon = provider.scope === 'local' ? Package : Cube
+  const Icon = provider.scope === 'local' ? PackageIcon : CubeIcon
   return <ItemIcon size="sm" hue={provider.hue} className="rounded-icon">
     <Icon size={19} weight="duotone" />
   </ItemIcon>
 }
 
 export function Platforms({ manifests }: { manifests: Manifest[] }) {
+  const { t } = useLanguage()
   const platforms = knownPlatforms(manifests)
   if (!platforms.length) return <>—</>
-  const names = platforms.map(platformName)
-  const sameOS = new Set(platforms.map(p => p.Os)).size === 1
-  return <span className="platforms" title={names.join(', ')}>
-    {platforms.slice(0, 2).map((p, i) => <Link key={names[i]} className="link"
-      to={`/explore?os=${encodeURIComponent(p.Os || '')}&arch=${encodeURIComponent(p.Arch || '')}`}>
-      {sameOS && p.Os === 'linux' ? p.Arch : names[i]}
-    </Link>)}
-    {names.length > 2 && <span>+{names.length - 2}</span>}
-  </span>
+  const linuxOnly = platforms.every(p => p.Os === 'linux' && p.Arch)
+  const path = (p: Platform) => '/explore?' + new URLSearchParams({ os: p.Os || '', arch: p.Arch || '' })
+  return <OverflowList items={platforms} itemToKey={platformName} className="platforms"
+    renderOverflow={hidden => <Popover>
+      <PopoverTrigger render={<OverflowListCount count={hidden.length} aria-label={t.morePlatforms(hidden.length)} />} />
+      <PopoverContent align="end" aria-label={t.platform} className="max-h-(--available-height) w-auto max-w-64 gap-2 overflow-y-auto p-3">
+        {hidden.map(p => <PopoverClose key={platformName(p)} nativeButton={false}
+          render={<Link className="link break-all font-mono text-xs" to={path(p)} />}>{platformName(p)}</PopoverClose>)}
+      </PopoverContent>
+    </Popover>}>
+    {p => <Link className="link block truncate" title={platformName(p)} to={path(p)}>
+      {linuxOnly ? p.Arch : platformName(p)}
+    </Link>}
+  </OverflowList>
 }
 
 export function Signing({ signed, signatures }: { signed: boolean; signatures?: Signature[] | null }) {
   const { t } = useLanguage()
-  return signed ? <span className="inline-flex items-center gap-1 text-glaze-mint-700">
-    <ShieldCheck size={15} />{t.signed} {signatures?.map((s, i) =>
+  return <>
+    <StatusPill size="sm" status={signed ? 'normal' : 'disabled'}>{signed ? t.signed : t.unsigned}</StatusPill>
+    {signed && signatures?.map((s, i) =>
       <span key={i}>{s.Tool} {s.Author} {s.IsTrusted ? t.trusted : t.unverified}</span>)}
-  </span> : <>{t.unsigned}</>
+  </>
 }
 
 export function Breadcrumbs({ repo, tag }: { repo: string; tag?: string }) {
   const { t } = useLanguage()
-  return <nav className="crumbs" aria-label={t.breadcrumbs}>
-    <Link className="link shrink-0" to="/">{t.repositories}</Link><CaretRight size={12} />
-    {tag ? <><Link className="link truncate" to={repoPath(repo)}>{repo}</Link>
-      <CaretRight size={12} /><span className="truncate">{tag}</span></> : <span className="truncate">{repo}</span>}
-  </nav>
+  return <Breadcrumb className="mx-1 mt-6 mb-4" aria-label={t.breadcrumbs}>
+    <BreadcrumbList className="flex-nowrap">
+      <BreadcrumbItem className="shrink-0">
+        <BreadcrumbLink render={<Link to="/" />}>{t.repositories}</BreadcrumbLink>
+      </BreadcrumbItem>
+      <BreadcrumbSeparator />
+      {tag && <>
+        <BreadcrumbItem>
+          <BreadcrumbLink render={<Link to={repoPath(repo)} />} title={repo}>
+            <span className="truncate">{repo}</span>
+          </BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+      </>}
+      <BreadcrumbItem><BreadcrumbPage title={tag || repo}>
+        <span className="truncate">{tag || repo}</span>
+      </BreadcrumbPage></BreadcrumbItem>
+    </BreadcrumbList>
+  </Breadcrumb>
 }
 
 export function Pagination({ page, count, setPage }: { page: number; count: number; setPage: (page: number) => void }) {
   const { t } = useLanguage()
   const pages = Math.ceil(count / pageSize)
-  return pages > 1 ? <div className="flex items-center justify-end gap-2 p-2 text-xs">
-    <IconButton label={t.previous} disabled={page <= 0} onClick={() => setPage(page - 1)}><CaretLeft /></IconButton>
-    {page + 1} / {pages}
-    <IconButton label={t.next} disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}><CaretRight /></IconButton>
-  </div> : null
+  if (pages <= 1) return null
+  const current = page + 1
+  return <GlazePagination className="justify-end p-2" aria-label={t.pagination}>
+    <PaginationContent>
+      <PaginationItem>
+        <PaginationPrevious aria-label={t.previous} disabled={page <= 0} onClick={() => setPage(page - 1)} />
+      </PaginationItem>
+      <PaginationItem className="px-2 text-xs tabular-nums sm:hidden">{current} / {pages}</PaginationItem>
+      {getPaginationRange(current, pages).map((n, i) =>
+        <PaginationItem key={n === 'ellipsis' ? 'gap-' + i : n} className="hidden sm:block">
+          {n === 'ellipsis' ? <PaginationEllipsis /> :
+            <PaginationLink active={n === current} onClick={() => setPage(n - 1)}>{n}</PaginationLink>}
+        </PaginationItem>)}
+      <PaginationItem>
+        <PaginationNext aria-label={t.next} disabled={current >= pages} onClick={() => setPage(page + 1)} />
+      </PaginationItem>
+    </PaginationContent>
+  </GlazePagination>
 }
 
-export function Empty({ children, error, retry }: { children?: ReactNode; error?: Error | null; retry?: () => void }) {
+export function ErrorAlert({ error, retry }: { error: Error; retry?: () => void }) {
   const { t } = useLanguage()
-  return <div role={error ? 'alert' : 'status'} className="empty">
-    {error ? <WarningCircle size={22} /> : <MagnifyingGlass size={20} />}
-    {error ? errorText(error, t) : children}
-    {retry && <Button variant="secondary" size="sm" onClick={retry}>{t.retry}</Button>}
-  </div>
+  return <Alert status="error" className="items-center">
+    <AlertIcon />
+    <AlertContent><AlertDescription className="[overflow-wrap:anywhere]">{errorText(error, t)}</AlertDescription></AlertContent>
+    {retry && <AlertAction><Button variant="secondary" size="sm" onClick={retry}>{t.retry}</Button></AlertAction>}
+  </Alert>
+}
+
+export function Empty({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return <EmptyState role="status" size="sm">
+    <EmptyStateIcon />
+    <EmptyStateTitle>{children}</EmptyStateTitle>
+    {action && <EmptyStateActions>{action}</EmptyStateActions>}
+  </EmptyState>
 }
 
 export function Pending() {
   const { t } = useLanguage()
-  return <div role="status" className="empty"><ArrowClockwise size={19} className="animate-spin" />{t.loading}</div>
+  return <div role="status" className="p-6">
+    <span className="sr-only">{t.loading}</span>
+    <SkeletonText lines={3} className="gap-4" />
+  </div>
 }

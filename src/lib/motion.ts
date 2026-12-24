@@ -58,6 +58,28 @@ export const PRESS_SCALE = 0.97
 export const PRESS_CLASS =
   'transition-[transform,background-color,color,filter,box-shadow] duration-150 ease-[cubic-bezier(0.2,0,0,1)] active:[transform:scale(0.97)]'
 
+let reducedMotionQuery: MediaQueryList | undefined
+
+function motionQuery() {
+  if (typeof window === 'undefined') return
+  return (reducedMotionQuery ??= window.matchMedia?.('(prefers-reduced-motion: reduce)'))
+}
+
+function subscribeToMotionPreference(notify: () => void) {
+  const query = motionQuery()
+  query?.addEventListener('change', notify)
+  return () => query?.removeEventListener('change', notify)
+}
+
+/** Null during SSR and hydration. Only start automatic motion after the browser opts in. */
+export function useReducedMotionPreference(): boolean | null {
+  return React.useSyncExternalStore(
+    subscribeToMotionPreference,
+    () => motionQuery()?.matches ?? false,
+    () => null,
+  )
+}
+
 /**
  * Context for floating overlay triggers (Menu, Popover, Tooltip, PreviewCard).
  * Any nested Button/Toggle reads this context and automatically disables press scaling
@@ -97,28 +119,28 @@ export const PAGE_VARIANTS: Variants = {
 
 export const MOTION_TOKENS = [
   {
-    name: '快 · 浮层与按压',
+    name: 'Fast · popups and press',
     token: '150ms / 120ms',
     spec: 'cubic-bezier(0.2, 0, 0, 1)',
-    use: 'Menu、Popover、Tooltip、Select、Combobox、列表高亮、按钮按压',
+    use: 'Menu, Popover, Tooltip, Select, Combobox, list highlight, button press',
   },
   {
-    name: '中 · 控件与对话框',
+    name: 'Base · controls and dialogs',
     token: '200ms / 150ms',
     spec: 'cubic-bezier(0.22, 1, 0.36, 1)',
-    use: 'Tabs、SegmentedControl、Switch、Accordion、Collapsible、Dialog、AlertDialog',
+    use: 'Tabs, SegmentedControl, Switch, Accordion, Collapsible, Dialog, AlertDialog',
   },
   {
-    name: '慢 · 抽屉与通知',
+    name: 'Slow · drawers and toasts',
     token: '300ms / 360ms',
     spec: 'cubic-bezier(0.22, 1, 0.36, 1)',
-    use: 'Drawer（进 300ms / 出 220ms）、Toast（360ms）',
+    use: 'Drawer (300ms in / 220ms out), Toast (360ms)',
   },
   {
-    name: '按压缩放',
+    name: 'Press scale',
     token: 'PRESS_SCALE',
     spec: 'transform: scale(0.97) · 150ms',
-    use: '只用于 Button、Toggle、Checkbox、Radio、ToolbarButton；Select、Tabs、Switch、Tile 和浮层触发器不缩放',
+    use: 'Only Button, Toggle, Checkbox, Radio and ToolbarButton; Select, Tabs, Switch, Tile and popup triggers do not scale',
   },
 ] as const
 
@@ -133,7 +155,7 @@ export const BOX_CONTROL =
   'rounded-inner border-0 outline-none transition-[background-color,box-shadow,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]'
 
 export const CONTROL_SOFT =
-  'bg-glaze-n25 hover:bg-glaze-n150 focus:bg-glaze-n0 focus:ring-2 focus:ring-inset focus:ring-glaze-periwinkle-500 focus-within:bg-glaze-n0 focus-within:ring-2 focus-within:ring-inset focus-within:ring-glaze-periwinkle-500 data-popup-open:bg-glaze-n0 data-popup-open:ring-2 data-popup-open:ring-inset data-popup-open:ring-glaze-periwinkle-500'
+  'bg-glaze-n25 hover:bg-glaze-n150 focus:bg-glaze-n0 focus:ring-2 focus:ring-inset focus:ring-glaze-accent-500 focus-within:bg-glaze-n0 focus-within:ring-2 focus-within:ring-inset focus-within:ring-glaze-accent-500 data-popup-open:bg-glaze-n0 data-popup-open:ring-2 data-popup-open:ring-inset data-popup-open:ring-glaze-accent-500'
 
 export const CONTROL_WHITE =
-  'bg-glaze-n0 hover:bg-glaze-n25 focus:ring-2 focus:ring-inset focus:ring-glaze-periwinkle-500 focus-within:ring-2 focus-within:ring-inset focus-within:ring-glaze-periwinkle-500 data-popup-open:ring-2 data-popup-open:ring-inset data-popup-open:ring-glaze-periwinkle-500'
+  'bg-glaze-n0 hover:bg-glaze-n25 focus:ring-2 focus:ring-inset focus:ring-glaze-accent-500 focus-within:ring-2 focus-within:ring-inset focus-within:ring-glaze-accent-500 data-popup-open:ring-2 data-popup-open:ring-inset data-popup-open:ring-glaze-accent-500'

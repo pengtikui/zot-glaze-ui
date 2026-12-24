@@ -1,18 +1,24 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { MagnifyingGlass, TagSimple, Translate, X } from '@phosphor-icons/react'
-import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input'
+import { MagnifyingGlassIcon, TagSimpleIcon, TranslateIcon } from '@phosphor-icons/react'
+import {
+  Autocomplete, AutocompleteClear, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompleteList,
+} from '@/components/ui/autocomplete'
+import { Button } from '@/components/ui/button'
+import { InputGroupAddon } from '@/components/ui/input'
+import { Kbd } from '@/components/ui/kbd'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { StatusDot } from '@/components/ui/status-dot'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { ToastProvider } from '@/components/ui/toast'
 import { listRepositories, registryInfo, sessionUser } from './api'
 import { appName, pageTitle } from './brand'
 import { Login, SessionButton } from './Session'
-import { findRepos, matchingTags, repoPath, tagPath } from './model'
+import { searchSuggestions } from './model'
 import { LocalPreferences, usePreferences } from './preferences'
-import { Empty, host, Notify, Pending, type Notice } from './shared'
-import { errorText, RegistryError } from './errors'
+import { Empty, ErrorAlert, host, Pending } from './shared'
+import { RegistryError } from './errors'
 import { languagePreference } from './i18n'
 import { useLanguage } from './i18n/Language'
 import type { Repository } from './types'
@@ -25,7 +31,7 @@ function LanguagePicker() {
   const names = { 'zh-CN': '简体中文', en: 'English' }
   return <Select value={preference} onValueChange={v => { if (v) setPreference(languagePreference(v)) }}>
     <SelectTrigger size="sm" surface="white" aria-label={t.language} title={t.language} className="language-picker">
-      <Translate size={17} weight="bold" />
+      <TranslateIcon size={17} weight="bold" />
       <SelectValue>{() => names[locale]}</SelectValue>
     </SelectTrigger>
     <SelectContent align="end">
@@ -45,22 +51,11 @@ function Search({ repos }: { repos: Repository[] }) {
   const current = params.get('search') || ''
   const [input, setInput] = useState(current)
   const [focused, setFocused] = useState(false)
-  const [active, setActive] = useState(-1)
   const ref = useRef<HTMLInputElement>(null)
   const q = input.trim()
-  const hits = focused && q ? findRepos(repos, new URLSearchParams({ search: q })).slice(0, 6).flatMap(repo => {
-    const name = repo.Summary.Name
-    const items = [{ title: name, url: repoPath(name), tag: false }]
-    if (!name.includes(q) || name === q) {
-      for (const tag of matchingTags(repo, q).slice(0, 5)) {
-        const digest = tag.Manifests.find(m => m.Digest.includes(q) && m.Digest !== tag.Digest)?.Digest
-        items.push({ title: name + ':' + tag.Tag, url: tagPath(name, tag.Tag, digest), tag: true })
-      }
-    }
-    return items
-  }).slice(0, 7) : []
+  const hits = useMemo(() => searchSuggestions(repos, q), [repos, q])
 
-  useEffect(() => { setInput(current); setActive(-1) }, [current, pathname])
+  useEffect(() => { setInput(current) }, [current, pathname])
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
       if ((e.key === '/' && !(e.target instanceof HTMLInputElement)) || ((e.metaKey || e.ctrlKey) && e.key === 'k')) {
@@ -75,7 +70,6 @@ function Search({ repos }: { repos: Repository[] }) {
 
   function change(value: string) {
     setInput(value)
-    setActive(-1)
     if (!onList) return
     const next = new URLSearchParams(params)
     if (value) next.set('search', value)
@@ -85,43 +79,43 @@ function Search({ repos }: { repos: Repository[] }) {
   }
 
   function submit() {
+    setFocused(false)
     ref.current?.blur()
     const exact = hits.find(h => h.tag && h.title === q)
-    if (hits[active] || exact) navigate((hits[active] || exact).url)
+    if (exact) navigate(exact.url)
     else if (onList) change(q)
     else navigate('/explore?' + new URLSearchParams({ search: q }))
   }
 
-  return <div className="search" onBlur={e => {
-    if (!e.currentTarget.contains(e.relatedTarget)) { setFocused(false); setActive(-1) }
-  }}>
-    <InputGroup surface="white" className="h-10">
-      <InputGroupAddon><MagnifyingGlass size={18} weight="bold" /></InputGroupAddon>
-      <InputGroupInput ref={ref} placeholder={t.search} aria-label={t.search}
-        role="combobox" autoComplete="off" aria-autocomplete="list" aria-expanded={hits.length > 0}
-        aria-controls={hits.length ? 'suggestions' : undefined} aria-activedescendant={hits[active] ? 'hit-' + active : undefined}
-        value={input} onChange={e => change(e.target.value)} onFocus={() => setFocused(true)}
+  return <form className="search" role="search" onSubmit={e => { e.preventDefault(); submit() }}>
+    <Autocomplete items={hits} filter={null} itemToStringValue={hit => hit.title}
+      value={input} onValueChange={change} open={focused && hits.length > 0}
+      onOpenChange={setFocused} openOnInputClick>
+      <AutocompleteInput ref={ref} surface="white" placeholder={t.search} aria-label={t.search}
+        onFocus={() => setFocused(true)}
         onKeyDown={e => {
-          if (e.nativeEvent.isComposing) return
-          if (e.key === 'Escape') { ref.current?.blur(); return }
-          if (e.key === 'Enter') { e.preventDefault(); submit() }
-          if (hits.length && ['ArrowDown', 'ArrowUp'].includes(e.key)) {
-            e.preventDefault()
-            setActive((active + (e.key === 'ArrowDown' ? 1 : active === -1 ? 0 : -1) + hits.length) % hits.length)
+          if (e.nativeEvent.isComposing) return e.preventBaseUIHandler()
+          if (e.key === 'Escape') {
+            e.preventBaseUIHandler()
+            setFocused(false)
+            ref.current?.blur()
           }
-        }} />
-      <InputGroupAddon align="inline-end">{input ?
-        <InputGroupButton aria-label={t.clearSearch} onClick={() => { change(''); ref.current?.focus() }}><X /></InputGroupButton>
-        : <kbd>/</kbd>}</InputGroupAddon>
-    </InputGroup>
-    {hits.length > 0 && <div id="suggestions" role="listbox" className="suggestions">
-      {hits.map((hit, i) => <Link key={hit.url} role="option" to={hit.url} tabIndex={-1} id={'hit-' + i}
-        onMouseDown={e => e.preventDefault()} aria-selected={i === active}
-        onClick={() => { setFocused(false); ref.current?.blur() }}>
-        {hit.tag ? <TagSimple /> : <MagnifyingGlass />}<span className="truncate">{hit.title}</span>
-      </Link>)}
-    </div>}
-  </div>
+        }}>
+        <InputGroupAddon align="inline-end">
+          {input ? <AutocompleteClear aria-label={t.clearSearch} /> : <Kbd size="sm">/</Kbd>}
+        </InputGroupAddon>
+      </AutocompleteInput>
+      <AutocompleteContent>
+        <AutocompleteList>
+          {(hit: typeof hits[number]) => <AutocompleteItem key={hit.url} value={hit}
+            render={<Link to={hit.url} />} className="flex items-center gap-2"
+            onClick={() => { setFocused(false); ref.current?.blur() }}>
+            {hit.tag ? <TagSimpleIcon /> : <MagnifyingGlassIcon />}<span className="truncate">{hit.title}</span>
+          </AutocompleteItem>}
+        </AutocompleteList>
+      </AutocompleteContent>
+    </Autocomplete>
+  </form>
 }
 
 export function App() {
@@ -129,12 +123,6 @@ export function App() {
   const { pathname } = useLocation()
   const repos = useQuery({ queryKey: ['repos'], queryFn: ctx => listRepositories(ctx.signal) })
   const info = useQuery({ queryKey: ['registry'], queryFn: ctx => registryInfo(ctx.signal) })
-  const [message, setMessage] = useState<Notice | null>(null)
-  useEffect(() => {
-    if (!message) return
-    const timer = setTimeout(() => setMessage(null), 2300)
-    return () => clearTimeout(timer)
-  }, [message])
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
   useEffect(() => {
     if (!pathname.startsWith('/image/')) document.title = pageTitle(t.repositories)
@@ -148,38 +136,41 @@ export function App() {
   const local = !user
   const data = usePreferences(repos.data ?? [], local)
   const list = <Catalog repos={data} />
-  return <Notify.Provider value={setMessage}><LocalPreferences.Provider value={local}>
-    <div className="shell">
-      <header className="topbar">
-        <div className="brand">
-          <Link to="/" aria-label={t.home}><img width="36" height="36" src="/zot-glaze-ui.svg" alt="" />{appName}</Link>
-          <span className="hostname"><StatusDot size="sm" status={repos.error ? 'error' : repos.data ? 'normal' : 'disabled'} />{host}</span>
-        </div>
-        <Search repos={data} />
-        <div className="tools">
-          <LanguagePicker />
-          {loginAvailable && !showLogin && <SessionButton user={user} />}
-          <ThemeToggle variant="segmented" size="sm" className="bg-glaze-n0" />
-        </div>
-      </header>
-      <main>
-        {showLogin ? <Login auth={auth!} /> : <>
-          {repos.error && <Empty error={repos.error} retry={() => repos.refetch()} />}
-          <Routes>
-            <Route path="/image/:name/tag/:tag" element={<ImagePage />} />
-            <Route path="/image/:name" element={<RepoPage repos={data} loading={repos.isPending} />} />
-            {['/', '/home', '/explore', '/user', '/login'].map(path => <Route key={path} path={path} element={
-              repos.isPending ? <Pending /> : repos.data ? list : null
-            } />)}
-            <Route path="*" element={<Empty>{t.missingPage} <Link to="/" className="link">{t.goHome}</Link></Empty>} />
-          </Routes>
-        </>}
-      </main>
-      <footer className="site-footer">
-        <a href="https://zotregistry.dev/" target="_blank" rel="noreferrer" className="link">Zot {info.data?.releaseTag}</a>
-        {repos.dataUpdatedAt > 0 && <span>{t.refreshed(new Date(repos.dataUpdatedAt).toLocaleTimeString(locale))}</span>}
-      </footer>
-    </div>
-    {message && <div role="status" className="notice">{typeof message === 'string' ? t[message] : errorText(message, t)}</div>}
-  </LocalPreferences.Provider></Notify.Provider>
+  return <LocalPreferences.Provider value={local}>
+    <ToastProvider position="bottom-center" timeout={2300} limit={1} closeLabel={t.dismissNotice}>
+      <div className="shell">
+        <header className="topbar">
+          <div className="brand">
+            <Link to="/" aria-label={t.home}><img width="36" height="36" src="/zot-glaze-ui.svg" alt="" />{appName}</Link>
+            <span className="hostname"><StatusDot size="sm" status={repos.error ? 'error' : repos.data ? 'normal' : 'disabled'} />{host}</span>
+          </div>
+          <Search repos={data} />
+          <div className="tools">
+            <LanguagePicker />
+            {loginAvailable && !showLogin && <SessionButton user={user} />}
+            <ThemeToggle variant="segmented" size="sm" className="bg-glaze-n0" />
+          </div>
+        </header>
+        <main>
+          {showLogin ? <Login auth={auth!} /> : <>
+            {repos.error && <ErrorAlert error={repos.error} retry={() => repos.refetch()} />}
+            <Routes>
+              <Route path="/image/:name/tag/:tag" element={<ImagePage />} />
+              <Route path="/image/:name" element={<RepoPage repos={data} loading={repos.isPending} />} />
+              {['/', '/home', '/explore', '/user', '/login'].map(path => <Route key={path} path={path} element={
+                repos.isPending ? <Pending /> : repos.data ? list : null
+              } />)}
+              <Route path="*" element={<Empty action={
+                <Button nativeButton={false} render={<Link to="/" />} size="sm">{t.goHome}</Button>
+              }>{t.missingPage}</Empty>} />
+            </Routes>
+          </>}
+        </main>
+        <footer className="site-footer">
+          <a href="https://zotregistry.dev/" target="_blank" rel="noreferrer" className="link">Zot {info.data?.releaseTag}</a>
+          {repos.dataUpdatedAt > 0 && <span>{t.refreshed(new Date(repos.dataUpdatedAt).toLocaleTimeString(locale))}</span>}
+        </footer>
+      </div>
+    </ToastProvider>
+  </LocalPreferences.Provider>
 }

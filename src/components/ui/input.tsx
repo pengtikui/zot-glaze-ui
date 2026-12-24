@@ -8,16 +8,17 @@ export type InputSurface = 'soft' | 'white'
 
 export interface InputProps
   extends Omit<React.ComponentProps<typeof BaseInput>, 'className' | 'size'> {
-  /** 底色：soft 放在白卡上，white 放在页面背景上 */
+  /** Background: soft on white cards, white on the page background */
   surface?: InputSurface
-  /** 高度：sm 36px，md 44px */
+  /** Height: sm 32px, md 40px */
   size?: InputSize
+  /** Class names added to the root element */
   className?: string
 }
 
 const SIZE_CLASS: Record<InputSize, string> = {
-  sm: 'h-9 text-[13px]',
-  md: 'h-11 text-[14px]',
+  sm: 'h-8 text-sm',
+  md: 'h-10 text-sm',
 }
 
 const SURFACE_CLASS: Record<InputSurface, string> = {
@@ -44,13 +45,13 @@ export function Input({ surface = 'soft', size = 'md', className, ...props }: In
 }
 
 export interface InputGroupProps extends React.ComponentProps<'div'> {
-  /** 底色：soft 放在白卡上，white 放在页面背景上 */
+  /** Background: soft on white cards, white on the page background */
   surface?: InputSurface
-  /** 高度：sm 36px，md 44px */
+  /** Height: sm 32px, md 40px */
   size?: InputSize
 }
 
-/** 带图标、按钮或文字的输入框外壳，里面放 InputGroupInput 和 InputGroupAddon。 */
+/** Input shell with icons, buttons or text; put InputGroupInput and InputGroupAddon inside. */
 export function InputGroup({ surface = 'soft', size = 'md', className, ...props }: InputGroupProps) {
   return (
     <div
@@ -71,7 +72,7 @@ export function InputGroup({ surface = 'soft', size = 'md', className, ...props 
 }
 
 export interface InputGroupAddonProps extends React.ComponentProps<'div'> {
-  /** 放在输入框前面还是后面 */
+  /** Whether it goes before or after the input */
   align?: 'inline-start' | 'inline-end'
 }
 
@@ -94,17 +95,21 @@ export function InputGroupAddon({
   )
 }
 
+/** Look of the input inside an InputGroup, for controls that bring their own element */
+export const INPUT_GROUP_CONTROL =
+  'h-full w-full min-w-0 flex-1 bg-transparent text-glaze-n900 outline-none placeholder:text-glaze-n500 disabled:cursor-not-allowed'
+
 export function InputGroupInput({
   className,
   ...props
-}: Omit<React.ComponentProps<typeof BaseInput>, 'className'> & { className?: string }) {
+}: Omit<React.ComponentProps<typeof BaseInput>, 'className'> & {
+  /** Class names added to the input */
+  className?: string
+}) {
   return (
     <BaseInput
       data-slot="input-group-control"
-      className={cn(
-        'h-full w-full min-w-0 flex-1 bg-transparent text-glaze-n900 outline-none placeholder:text-glaze-n500 disabled:cursor-not-allowed',
-        className,
-      )}
+      className={cn(INPUT_GROUP_CONTROL, className)}
       {...props}
     />
   )
@@ -114,7 +119,7 @@ export function InputGroupText({ className, ...props }: React.ComponentProps<'sp
   return (
     <span
       data-slot="input-group-text"
-      className={cn('flex items-center gap-1 text-[12px] font-semibold text-glaze-n600', className)}
+      className={cn('flex items-center gap-1 text-xs font-medium text-glaze-n600', className)}
       {...props}
     />
   )
@@ -130,7 +135,7 @@ export function InputGroupButton({
       data-slot="input-group-button"
       type={type}
       className={cn(
-        'inline-flex h-6 min-w-6 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full px-1 text-glaze-n500 transition-colors duration-150 ease-[cubic-bezier(0.2,0,0,1)] outline-none hover:bg-glaze-n100 hover:text-glaze-n900 focus-visible:ring-2 focus-visible:ring-glaze-periwinkle-500 disabled:pointer-events-none disabled:opacity-50',
+        'glaze-hit-area [--glaze-hit-size:32px] inline-flex h-6 min-w-6 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full px-1 text-glaze-n500 transition-colors duration-150 ease-[cubic-bezier(0.2,0,0,1)] outline-none hover:bg-glaze-n100 hover:text-glaze-n900 focus-visible:ring-2 focus-visible:ring-glaze-accent-500 disabled:pointer-events-none disabled:opacity-50',
         className,
       )}
       {...props}
